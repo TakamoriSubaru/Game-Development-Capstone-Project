@@ -27,6 +27,9 @@ namespace Oddyseus.Game
         [Header("Portraits: hero ids (odysseus, polites...), enemy ids (sea_raider...), boss_1..boss_20")]
         public List<SpriteEntry> portraits = new List<SpriteEntry>();
 
+        [Header("Lobby art: big full-body hero images by hero id (falls back to the portrait)")]
+        public List<SpriteEntry> lobbyArt = new List<SpriteEntry>();
+
         [Header("Map node icons: Battle, Elite, Event, Resource, RestStop, Boss, GodRealm, Unknown")]
         public List<SpriteEntry> nodeIcons = new List<SpriteEntry>();
 
@@ -41,6 +44,7 @@ namespace Oddyseus.Game
 
         [Header("Music")]
         public AudioClip titleMusic;
+        public AudioClip lobbyMusic;
         public AudioClip mapMusic;
         public AudioClip battleMusic;
         public AudioClip bossMusic;
@@ -54,6 +58,7 @@ namespace Oddyseus.Game
         public AudioClip defeatSfx;
 
         public Sprite Portrait(string id) { return Find(portraits, id, defaultPortrait); }
+        public Sprite LobbyArt(string id) { return Find(lobbyArt, id, Portrait(id)); }
         public Sprite NodeIcon(string id) { return Find(nodeIcons, id, defaultIcon); }
         public Sprite Background(string id) { return Find(backgrounds, id, defaultBackground); }
         public Sprite PackArt(int packId) { return Find(packArt, packId.ToString(), defaultIcon); }

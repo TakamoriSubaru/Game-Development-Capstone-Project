@@ -50,6 +50,13 @@ namespace Oddyseus.Game
 
         public static int RunsWon { get { return PlayerPrefs.GetInt(KeyRunsWon, 0); } }
 
+        // Which hero stands in the Lobby (hero id).
+        public static string LobbyHero
+        {
+            get { return PlayerPrefs.GetString("Oddyseus.LobbyHero", "odysseus"); }
+            set { PlayerPrefs.SetString("Oddyseus.LobbyHero", value); PlayerPrefs.Save(); }
+        }
+
         // ---------- endings collected ----------
 
         const string KeyEndings = "Oddyseus.EndingsFound";
