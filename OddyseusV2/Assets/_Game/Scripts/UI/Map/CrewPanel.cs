@@ -24,7 +24,8 @@ namespace Oddyseus.UI
         [Header("Inventory")]
         [SerializeField] TMP_Text equipmentText;
         [SerializeField] TMP_Text blessingText;
-        [SerializeField] TMP_Text synergyText;
+        [Tooltip("Which ending you would get right now, and what each ending needs")]
+        [SerializeField] TMP_Text endingText;
 
         [SerializeField] Button closeButton;
 
@@ -89,9 +90,7 @@ namespace Oddyseus.UI
             }
             UIUtil.SetText(blessingText, bl.Count == 0 ? "No Blessings." : string.Join("\n", bl.ToArray()));
 
-            var syn = new List<string>();
-            foreach (var s in SynergyCatalog.All) syn.Add(s.Name + ": " + s.Description);
-            UIUtil.SetText(synergyText, string.Join("\n", syn.ToArray()));
+            UIUtil.SetText(endingText, EndingCatalog.Forecast(run));
         }
     }
 }

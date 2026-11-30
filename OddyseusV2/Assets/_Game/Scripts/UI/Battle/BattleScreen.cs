@@ -125,22 +125,8 @@ namespace Oddyseus.UI
                           "Fighting costs 1 Stamina. Heroes who stay on the ship recover 1.\n" +
                           "Food: " + run.Food + (run.Food <= 0 ? "  (none left: the party will fight hungry)" : "  (1 will be eaten)");
             if (exhausted) info += "\nEveryone is out of Stamina: the party fights exhausted.";
-            var synergies = SynergyCatalog.Resolve(ChosenIds());
-            if (synergies.Count > 0)
-            {
-                var names = new List<string>();
-                foreach (var s in synergies) names.Add(s.Name);
-                info += "\nSynergy: " + string.Join(", ", names.ToArray());
-            }
             UIUtil.SetText(prepInfoText, info);
             fightButton.interactable = chosen.Count > 0;
-        }
-
-        List<string> ChosenIds()
-        {
-            var ids = new List<string>();
-            foreach (int i in chosen) ids.Add(run.Heroes[i].Id);
-            return ids;
         }
 
         void TogglePrep(int heroIndex)

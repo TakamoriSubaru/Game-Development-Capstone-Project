@@ -2,7 +2,7 @@ using System;
 
 namespace Oddyseus.Core
 {
-    // Stats that Synergies and Equipment can change.
+    // Stats that Equipment can change.
     //   Atk, Def, Heal, Crit, MaxHp : percent (0.15 = +15%)
     //   Speed                       : flat (+1 = +1 to both speed min and max)
     public enum StatKey { Atk, Def, Heal, Speed, Crit, MaxHp }

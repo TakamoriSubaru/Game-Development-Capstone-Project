@@ -62,7 +62,11 @@ namespace Oddyseus.Game
         // Called when the player leaves the end screen.
         public void EndRun()
         {
-            if (Run != null && Run.Status == RunStatus.Won) SaveSystem.RecordWin();
+            if (Run != null && Run.Status == RunStatus.Won)
+            {
+                SaveSystem.RecordWin();
+                SaveSystem.RecordEnding(Run.EndingId);
+            }
             Run = null;
             SaveSystem.Delete();
         }

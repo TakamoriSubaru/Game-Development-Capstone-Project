@@ -4,7 +4,7 @@ using Oddyseus.Core;
 namespace Oddyseus.Data
 {
     // The 8 heroes from GDD 5.1. Each has 8 skills; the first 4 are equipped at the start of a run.
-    // Skill numbers are first guesses for playtesting. Ids are used by Synergies and by the art (GameConfig).
+    // Skill numbers are first guesses for playtesting. Ids are used by the art (GameConfig) and the endings.
     public static class HeroCatalog
     {
         const TargetType One = TargetType.SingleEnemy;

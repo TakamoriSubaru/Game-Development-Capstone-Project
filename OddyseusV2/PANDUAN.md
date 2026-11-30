@@ -102,8 +102,8 @@ Susun di Canvas:
    - **PackSelectPanel** (`PackSelectPanel`): Header Text + **3 PackCard**. PackCard = object dengan script `PackCard`, isinya Button, Art, Name Text, Boss Text, Description Text.
    - **EventPanel** (`EventPanel`): Title Text, Body Text, **3 Choice Buttons**.
    - **ShopPanel** (`ShopPanel`): Gold Text, Info Text, List Parent (dengan Vertical Layout Group), Row Prefab = **ShopItemRow**, Leave Button.
-   - **CrewPanel** (`CrewPanel`): Hero List Parent + Hero Card Prefab = **HeroCard**, Hero Name Text, Hero Info Text, Loadout Text, Skill List Parent + Skill Row Prefab = **SkillRow**, Equipment Text, Blessing Text, Synergy Text, Close Button.
-   - **RunEndPanel** (`RunEndPanel`): Title Text, Body Text, Stats Text, Menu Button.
+   - **CrewPanel** (`CrewPanel`): Hero List Parent + Hero Card Prefab = **HeroCard**, Hero Name Text, Hero Info Text, Loadout Text, Skill List Parent + Skill Row Prefab = **SkillRow**, Equipment Text, Blessing Text, Ending Text, Close Button.
+   - **RunEndPanel** (`RunEndPanel`): Title Text, Body Text, Stats Text, Epilogue Text (nasib tiap hero), New Ending Mark *(opsional, misalnya badge "NEW!")*, Endings Found Text *(opsional)*, Menu Button.
    - **SettingsPanel** dan **MessagePanel**: sama seperti di scene Title. Bisa copy-paste dari scene Title.
 5. **Create Empty** → `MapScreen` → Add Component **`MapScreen`** → isi semua slot.
 
@@ -129,7 +129,7 @@ Title → New Run → pilih 1 dari 3 Pack → map 9 pulau (Battle, ?, Event, Res
 
 - **Battle**: pilih sampai 4 hero. Yang ikut bertarung -1 Stamina, yang tinggal di kapal +1 Stamina. Tiap battle makan 1 Food. Urutan giliran berdasarkan roll Speed. Klik skill, lalu klik target.
 - **Blessing**: dipakai sebagai aksi di battle. Sekali pakai, dan Stamina hero yang terkena jadi 0.
-- **Synergy**: muncul otomatis kalau kombinasi hero tertentu bertarung bersama (lihat `SynergyCatalog.cs`).
+- **Ending**: ditentukan oleh siapa yang masih hidup saat sampai di Ithaca. Good = semua 8 hero hidup dan tidak ada Men yang hilang, True = hanya Odysseus yang hidup, Normal = di antaranya. Crew screen menunjukkan ending yang akan didapat sekarang. Ending yang sudah ditemukan tersimpan dan ditampilkan di Title.
 - **Kalah**: kalah di battle biasa tidak langsung game over, tapi hero yang gugur hilang permanen. Run berakhir kalau Men = 0, Odysseus gugur, atau semua hero gugur.
 - **Save otomatis** setiap pindah pulau dan setelah battle. **Continue** di Title melanjutkan run.
 
@@ -161,7 +161,6 @@ Kalau ada error, kirim screenshot **Console** (klik error-nya supaya detail leng
 | 20 Pack | `Data/PackCatalog.cs` |
 | Equipment dan Blessing | `Data/ItemCatalog.cs` |
 | Event dan Resource | `Data/EventCatalog.cs` |
-| Synergy | `Data/SynergyCatalog.cs` |
 | Ending | `Data/EndingCatalog.cs` |
 
 Setelah mengubah angka, kamu bisa cek balance tanpa Unity dengan simulator:

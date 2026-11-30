@@ -33,7 +33,6 @@ namespace Oddyseus.Data
         // Battle
         public const float BaseCrit = 0.05f;
         public const float CritMultiplier = 1.5f;
-        public const float DearestCompanionAtk = 0.30f;
         public const float FloorScaling = 0.25f;      // enemies get +25% HP and ATK per Floor after the first
         public const float EliteScaling = 1.35f;
         public const int GoldPerBattle = 25;

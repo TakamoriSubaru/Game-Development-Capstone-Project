@@ -14,14 +14,6 @@ namespace Oddyseus.Core
         public bool Killed;
     }
 
-    // Battle-wide effects from Synergies.
-    public class BattleRules
-    {
-        public float Round1AtkBonus;        // Hidden in the Belly: +ATK for the whole party in round 1
-        public float LowHpDamageCut;        // Under the Rams: damage taken cut while party HP < 50%
-        public bool DearestCompanion;       // Polites +ATK while Odysseus HP < 50%
-    }
-
     // Pure battle logic (no UnityEngine), so it can be tested outside Unity.
     // Flow: Begin() -> loop { NextActor() -> UseSkill / UseBlessing / PerformEnemyTurn } until Outcome != Ongoing.
     // Speed: every round each unit rolls between SpeedMin and SpeedMax. Highest acts first (GDD 5).
@@ -30,12 +22,10 @@ namespace Oddyseus.Core
         public readonly List<Unit> Allies = new List<Unit>();
         public readonly List<Unit> Enemies = new List<Unit>();
         public readonly List<Unit> All = new List<Unit>();
-        public readonly List<string> ActiveSynergies = new List<string>();
         public readonly List<BattleEvent> TurnStartEvents = new List<BattleEvent>();
         // Heroes that received a Blessing this battle (their Stamina is drained afterwards).
         public readonly List<Unit> BlessedHeroes = new List<Unit>();
         public readonly List<string> UsedBlessings = new List<string>();
-        public BattleRules Rules = new BattleRules();
 
         public BattleOutcome Outcome { get; private set; }
         public Unit Current { get; private set; }
@@ -69,7 +59,6 @@ namespace Oddyseus.Core
             pos = -1;
             order = new List<Unit>();
             Current = null;
-            for (int i = 0; i < ActiveSynergies.Count; i++) Log("Synergy: " + ActiveSynergies[i] + ".");
             CheckOutcome();
             if (Outcome == BattleOutcome.Ongoing) StartRound();
         }
@@ -243,10 +232,7 @@ namespace Oddyseus.Core
 
         void ApplyStatus(Unit actor, Unit t, Skill skill, List<BattleEvent> events)
         {
-            int turns = skill.Duration + actor.ExtraStatusTurns;
-            float potency = skill.Potency;
-            if (skill.Status == StatusType.Bleed) potency *= 1f + actor.BleedBonus;
-            t.AddStatus(skill.Status, turns, potency);
+            t.AddStatus(skill.Status, skill.Duration, skill.Potency);
             events.Add(new BattleEvent { Target = t, Kind = BattleEventKind.Status, Text = Unit.StatusShort(skill.Status) });
             Log("  " + t.Name + ": " + Unit.StatusShort(skill.Status) + ".");
         }
@@ -254,8 +240,6 @@ namespace Oddyseus.Core
         public int CalcDamage(Unit actor, Unit target, float power, out bool crit)
         {
             float atkMult = actor.AtkMult;
-            if (!actor.IsEnemy && Round == 1 && Rules.Round1AtkBonus > 0f) atkMult += Rules.Round1AtkBonus;
-            if (!actor.IsEnemy && Rules.DearestCompanion && actor.Id == "polites" && OdysseusLow()) atkMult += Balance.DearestCompanionAtk;
 
             float raw = actor.Data.Atk * atkMult * power;
             float def = target.Data.Def * target.DefMult;
@@ -266,22 +250,7 @@ namespace Oddyseus.Core
 
             var guard = target.Get(StatusType.Guard);
             if (guard != null) dmg *= (1f - guard.Potency);
-            if (!target.IsEnemy && Rules.LowHpDamageCut > 0f && PartyHpFraction() < 0.5f) dmg *= (1f - Rules.LowHpDamageCut);
             return Math.Max(1, (int)Math.Round(dmg));
-        }
-
-        bool OdysseusLow()
-        {
-            for (int i = 0; i < Allies.Count; i++)
-                if (Allies[i].Id == "odysseus" && Allies[i].Alive) return Allies[i].Hp < Allies[i].MaxHp * 0.5f;
-            return false;
-        }
-
-        float PartyHpFraction()
-        {
-            int hp = 0, max = 0;
-            for (int i = 0; i < Allies.Count; i++) { hp += Allies[i].Hp; max += Allies[i].MaxHp; }
-            return max == 0 ? 0f : (float)hp / max;
         }
 
         void ApplyDamage(Unit t, int dmg, bool crit, List<BattleEvent> events, BattleEventKind kind)

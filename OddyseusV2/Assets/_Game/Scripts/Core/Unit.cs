@@ -14,11 +14,9 @@ namespace Oddyseus.Core
         public int Slot;                 // position on screen (0..3 heroes, 0..4 enemies)
         public List<StatusEffect> Statuses = new List<StatusEffect>();
 
-        // Bonuses from Synergy and Equipment. Percent values: 0.15 = +15%.
+        // Bonuses from Equipment. Percent values: 0.15 = +15%.
         public float AtkBonus, DefBonus, HealBonus, CritBonus;
         public int SpeedBonus;
-        public int ExtraStatusTurns;     // buffs/debuffs this unit casts last longer (Herald's Word)
-        public float BleedBonus;         // Bleed this unit applies is stronger (Watch Over the Young)
         public int Speed;                // this round's roll
 
         public bool Alive { get { return Hp > 0; } }

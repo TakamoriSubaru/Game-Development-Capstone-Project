@@ -71,25 +71,14 @@ namespace Oddyseus.Core
             if (!hungry) Food--;
             else notes.Add("No Food! The party fights hungry (-" + Pct(Balance.HungerHpLoss) + " HP).");
 
-            var synergies = SynergyCatalog.Resolve(HeroIds(party));
-            bool doubt = false;
-            foreach (var s in synergies) if (s.ExtraStaminaCost > 0) doubt = true;
-
             // Stamina: fielded heroes pay 1, benched heroes recover 1.
             for (int i = 0; i < Heroes.Count; i++)
             {
                 var h = Heroes[i];
                 if (!h.Alive) continue;
-                if (party.Contains(i))
-                {
-                    int cost = 1;
-                    foreach (var s in synergies)
-                        if (s.ExtraStaminaCost > 0 && Array.IndexOf(s.Requires, h.Id) >= 0) cost += s.ExtraStaminaCost;
-                    h.Stamina = Math.Max(0, h.Stamina - cost);
-                }
+                if (party.Contains(i)) h.Stamina = Math.Max(0, h.Stamina - 1);
                 else h.Stamina = Math.Min(Balance.MaxStamina, h.Stamina + 1);
             }
-            if (doubt) notes.Add("Doubt in the Ranks: Odysseus and Eurylochus use extra Stamina.");
             if (exhausted) notes.Add("Everyone is exhausted. The party fights at " + Pct(1f - Balance.ExhaustedPenalty) + " strength.");
 
             var allies = new List<Unit>();
@@ -116,15 +105,7 @@ namespace Oddyseus.Core
             foreach (var d in enc.Enemies) enemies.Add(new Unit(d, true, d.MaxHp, d.MaxHp));
 
             var b = new BattleSystem(allies, enemies, Rng(3000 + CurrentNode + TimeAtSea * 31).Next());
-            SynergyCatalog.Apply(b, synergies);
             return b;
-        }
-
-        List<string> HeroIds(List<int> party)
-        {
-            var ids = new List<string>();
-            foreach (int i in party) ids.Add(Heroes[i].Id);
-            return ids;
         }
 
         // Writes the result back into the run: HP, deaths, rewards, Blessings used.

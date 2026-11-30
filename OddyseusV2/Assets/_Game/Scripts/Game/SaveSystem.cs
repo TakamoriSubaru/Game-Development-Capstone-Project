@@ -49,6 +49,33 @@ namespace Oddyseus.Game
         }
 
         public static int RunsWon { get { return PlayerPrefs.GetInt(KeyRunsWon, 0); } }
+
+        // ---------- endings collected ----------
+
+        const string KeyEndings = "Oddyseus.EndingsFound";
+
+        public static bool HasEnding(string id)
+        {
+            return ("," + PlayerPrefs.GetString(KeyEndings, "") + ",").Contains("," + id + ",");
+        }
+
+        public static void RecordEnding(string id)
+        {
+            if (string.IsNullOrEmpty(id) || id == "lost" || HasEnding(id)) return;
+            string cur = PlayerPrefs.GetString(KeyEndings, "");
+            PlayerPrefs.SetString(KeyEndings, cur.Length == 0 ? id : cur + "," + id);
+            PlayerPrefs.Save();
+        }
+
+        public static int EndingsFound
+        {
+            get
+            {
+                int n = 0;
+                foreach (var e in Oddyseus.Data.EndingCatalog.Collectable) if (HasEnding(e.Id)) n++;
+                return n;
+            }
+        }
         public static int BestFloor { get { return PlayerPrefs.GetInt(KeyBestFloor, 0); } }
     }
 }

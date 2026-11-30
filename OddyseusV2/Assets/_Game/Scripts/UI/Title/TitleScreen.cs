@@ -35,7 +35,8 @@ namespace Oddyseus.UI
             continueButton.interactable = SaveSystem.HasSave;
             if (statsText != null)
                 statsText.text = SaveSystem.RunsWon > 0 || SaveSystem.BestFloor > 0
-                    ? "Voyages completed: " + SaveSystem.RunsWon + "   Best floor: " + SaveSystem.BestFloor
+                    ? "Voyages completed: " + SaveSystem.RunsWon + "   Best floor: " + SaveSystem.BestFloor +
+                      "   Endings found: " + SaveSystem.EndingsFound + "/" + Oddyseus.Data.EndingCatalog.Collectable.Count
                     : "";
         }
 
