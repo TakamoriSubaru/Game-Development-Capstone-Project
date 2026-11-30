@@ -55,7 +55,8 @@ namespace Oddyseus.UI
         public void Refresh()
         {
             if (Unit == null) return;
-            UIUtil.SetText(hpText, Unit.Hp + "/" + Unit.MaxHp);
+            // Heroes show exact HP; enemies only show how hurt they look.
+            UIUtil.SetText(hpText, Unit.IsEnemy ? Unit.Condition : Unit.Hp + "/" + Unit.MaxHp);
             UIUtil.SetFill(hpFill, (float)Unit.Hp / Unit.MaxHp);
             UIUtil.SetText(statusText, Unit.Alive ? Unit.StatusLine : "Fallen");
             if (canvasGroup != null) canvasGroup.alpha = Unit.Alive ? 1f : 0.35f;

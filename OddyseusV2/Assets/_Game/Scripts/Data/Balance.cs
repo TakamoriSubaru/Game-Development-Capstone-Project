@@ -40,6 +40,9 @@ namespace Oddyseus.Data
         public const int GoldPerBoss = 80;
         public const int GoldPerFloor = 8;
 
+        // Map
+        public const int ScoutRange = 2;              // how many columns ahead the island types are visible
+
         // Map: chance weights for the random islands
         public const int MapWeightBattle = 40;
         public const int MapWeightEvent = 25;

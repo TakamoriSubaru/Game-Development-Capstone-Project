@@ -24,8 +24,6 @@ namespace Oddyseus.UI
         [Header("Inventory")]
         [SerializeField] TMP_Text equipmentText;
         [SerializeField] TMP_Text blessingText;
-        [Tooltip("Which ending you would get right now, and what each ending needs")]
-        [SerializeField] TMP_Text endingText;
 
         [SerializeField] Button closeButton;
 
@@ -62,9 +60,9 @@ namespace Oddyseus.UI
             UIUtil.SetText(heroNameText, d.Name + " - " + d.Title);
             UIUtil.SetText(heroInfoText,
                 UnitData.RoleLabel(d.Role) + "\n" +
-                "HP " + (h.Alive ? h.Hp + "/" + d.MaxHp : "Fallen") + "   ATK " + d.Atk + "   DEF " + d.Def + "   SPD " + d.SpeedLabel + "\n" +
+                "HP " + (h.Alive ? h.Hp + "/" + d.MaxHp : "Fallen") + "\n" +
                 "Stamina " + h.Stamina + "/" + Balance.MaxStamina + "\n\n" + d.Bio);
-            UIUtil.SetText(loadoutText, "Skills equipped: " + h.Loadout.Count + "/" + Balance.LoadoutSize + " (click to change)");
+            UIUtil.SetText(loadoutText, "Skills equipped: " + h.Loadout.Count + "/" + Balance.LoadoutSize);
 
             UIUtil.ClearChildren(skillListParent);
             for (int s = 0; s < d.Skills.Count; s++)
@@ -90,7 +88,6 @@ namespace Oddyseus.UI
             }
             UIUtil.SetText(blessingText, bl.Count == 0 ? "No Blessings." : string.Join("\n", bl.ToArray()));
 
-            UIUtil.SetText(endingText, EndingCatalog.Forecast(run));
         }
     }
 }

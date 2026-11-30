@@ -19,7 +19,7 @@ namespace Oddyseus.UI
         {
             UIUtil.SetSprite(icon, GameManager.Instance.Config.ItemIcon(b.Id));
             UIUtil.SetText(nameText, b.God);
-            UIUtil.SetText(descriptionText, b.Description + "\nAfterwards: Stamina drops to 0.");
+            UIUtil.SetText(descriptionText, b.Description);
             button.onClick.RemoveAllListeners();
             button.onClick.AddListener(() => { UIUtil.Click(); clicked(); });
         }

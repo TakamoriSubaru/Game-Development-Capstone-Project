@@ -30,7 +30,7 @@ namespace Oddyseus.UI
             run = r;
             onChanged = changed;
             onLeave = leave;
-            UIUtil.SetText(infoText, "Buy what you need. Leaving the Shop ends this Rest Stop.");
+            UIUtil.SetText(infoText, "The merchant waits.");
             Rebuild();
             Open();
         }

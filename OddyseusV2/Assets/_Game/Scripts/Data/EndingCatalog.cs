@@ -8,7 +8,7 @@ namespace Oddyseus.Data
         public string Id;
         public string Title;
         public string Text;
-        public string Requirement;      // shown to the player so they know what to aim for
+        public string Requirement;      // for the team only: the player is never told which ending is coming
     }
 
     // GDD 7. The ending depends on who is still alive when the ship reaches Ithaca:
@@ -86,18 +86,6 @@ namespace Oddyseus.Data
 
         static bool IsGood(Run run) { return run.AliveHeroCount == run.Heroes.Count && run.Men >= run.StartMen; }
         static bool IsTrue(Run run) { return OdysseusAlive(run) && run.AliveHeroCount == 1; }
-
-        // "If you reached Ithaca right now" - shown during the run so the player can steer toward an ending.
-        public static string Forecast(Run run)
-        {
-            var lines = new List<string>();
-            lines.Add("If you reached Ithaca now: " + Decide(run).Title);
-            lines.Add("");
-            lines.Add("Good: every hero alive (" + run.AliveHeroCount + "/" + run.Heroes.Count + ") and no sailor lost (Men " + run.Men + "/" + run.StartMen + ")");
-            lines.Add("True: Odysseus is the only hero left (" + (run.AliveHeroCount - (OdysseusAlive(run) ? 1 : 0)) + " others still alive)");
-            lines.Add("Normal: anything in between");
-            return string.Join("\n", lines.ToArray());
-        }
 
         // One line per hero for the end screen.
         public static string Epilogue(Run run)

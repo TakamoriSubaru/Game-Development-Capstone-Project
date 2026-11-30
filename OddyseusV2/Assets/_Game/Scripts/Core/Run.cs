@@ -188,10 +188,15 @@ namespace Oddyseus.Core
             return n;
         }
 
-        // The type the map should show. "?" stays "?" unless Athena revealed it.
+        // The type the map shows. The crew can only scout a few islands ahead (Balance.ScoutRange);
+        // everything further away shows as "?". The Boss is always known. Athena reveals the whole map.
         public NodeType ShownType(MapNode n)
         {
-            if (n.Type == NodeType.Unknown && RevealUnknown) return MapGraph.ResolveUnknown(Rng(1000 + n.Id), n.Column);
+            if (n.Visited || n.Type == NodeType.Boss) return n.Type;
+            if (RevealUnknown)
+                return n.Type == NodeType.Unknown ? MapGraph.ResolveUnknown(Rng(1000 + n.Id), n.Column) : n.Type;
+            int here = CurrentMapNode != null ? CurrentMapNode.Column : -1;
+            if (n.Column > here + Balance.ScoutRange) return NodeType.Unknown;
             return n.Type;
         }
 

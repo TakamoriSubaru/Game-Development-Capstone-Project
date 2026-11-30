@@ -21,9 +21,9 @@ namespace Oddyseus.UI
             var pack = run.CurrentPack;
             UIUtil.SetText(packText, pack != null ? pack.Name : "Choose a Pack");
             UIUtil.SetText(menText, "Men " + run.Men);
-            UIUtil.SetText(foodText, "Food " + run.Food + "/" + Oddyseus.Data.Balance.FoodCap);
+            UIUtil.SetText(foodText, "Food " + run.Food);
             UIUtil.SetText(goldText, "Gold " + run.Gold);
-            UIUtil.SetText(blessingText, "Blessings " + run.Blessings.Count + "/" + Oddyseus.Data.Balance.MaxBlessings);
+            UIUtil.SetText(blessingText, "Blessings " + run.Blessings.Count);
         }
     }
 }

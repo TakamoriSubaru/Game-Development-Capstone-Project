@@ -30,8 +30,7 @@ namespace Oddyseus.Core
             RevealUnknown = false;
             OfferPacks();
             Notice = (pack != null ? pack.Name + " is behind you." : "Pack cleared.") + "\nFloor " + Floor + " begins. Choose your next Pack.";
-            if (Floor == Balance.Floors)
-                Notice += "\n\nThis is the last Floor before Ithaca.\n" + EndingCatalog.Forecast(this);
+            if (Floor == Balance.Floors) Notice += "\n\nIthaca is close now.";
         }
 
         // GDD 6.1: the run is lost when Men reaches 0. Also lost when no hero is left,

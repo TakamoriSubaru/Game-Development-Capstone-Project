@@ -30,7 +30,7 @@ namespace Oddyseus.UI
             onClick = clicked;
             UIUtil.SetSprite(art, GameManager.Instance.Config.PackArt(pack.Id));
             UIUtil.SetText(nameText, pack.Name);
-            UIUtil.SetText(bossText, "Boss: " + pack.Boss + " (" + pack.Theme + ")");
+            UIUtil.SetText(bossText, "Ruled by " + pack.Boss);
             UIUtil.SetText(descriptionText, pack.Description + (pack.GodRealmChance >= 0.5f ? "\nA god watches over this place." : ""));
         }
     }

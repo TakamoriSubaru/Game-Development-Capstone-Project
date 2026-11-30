@@ -69,7 +69,7 @@ namespace Oddyseus.Core
             // Food: 1 per battle. Without Food the fielded heroes go hungry (GDD 6.1).
             bool hungry = Food <= 0;
             if (!hungry) Food--;
-            else notes.Add("No Food! The party fights hungry (-" + Pct(Balance.HungerHpLoss) + " HP).");
+            else notes.Add("There is no food. The party fights hungry.");
 
             // Stamina: fielded heroes pay 1, benched heroes recover 1.
             for (int i = 0; i < Heroes.Count; i++)
@@ -79,7 +79,7 @@ namespace Oddyseus.Core
                 if (party.Contains(i)) h.Stamina = Math.Max(0, h.Stamina - 1);
                 else h.Stamina = Math.Min(Balance.MaxStamina, h.Stamina + 1);
             }
-            if (exhausted) notes.Add("Everyone is exhausted. The party fights at " + Pct(1f - Balance.ExhaustedPenalty) + " strength.");
+            if (exhausted) notes.Add("Everyone is exhausted.");
 
             var allies = new List<Unit>();
             foreach (int i in party)
@@ -123,7 +123,7 @@ namespace Oddyseus.Core
                     h.Alive = false;
                     h.Stamina = 0;
                     Men = Math.Max(0, Men - Balance.MenLostPerHeroDeath);
-                    rep.Lines.Add(u.Name + " has fallen. (Men -" + Balance.MenLostPerHeroDeath + ")");
+                    rep.Lines.Add(u.Name + " has fallen.");
                 }
             }
 
@@ -135,7 +135,7 @@ namespace Oddyseus.Core
                 if (h.Alive && h.Stamina > 0)
                 {
                     h.Stamina = 0;
-                    rep.Lines.Add(u.Name + " is drained by the Blessing (Stamina 0).");
+                    rep.Lines.Add(u.Name + " is drained by the gods' favor.");
                 }
             }
 
@@ -159,25 +159,25 @@ namespace Oddyseus.Core
                 if (node.Type == NodeType.Elite)
                 {
                     var eq = ItemCatalog.RandomBoon(Rng(4000 + node.Id), Equipment);
-                    if (eq != null) { Equipment.Add(eq.Id); rep.Lines.Add("Found equipment: " + eq.Name + " - " + eq.Description); }
+                    if (eq != null) { Equipment.Add(eq.Id); rep.Lines.Add("You found " + eq.Name + "."); }
                 }
                 if (node.Type == NodeType.GodRealm)
                 {
                     var bl = ItemCatalog.RandomBlessing(Rng(4100 + node.Id));
-                    if (GiveBlessing(bl.Id)) rep.Lines.Add("The gods favor you: Blessing of " + bl.God + ".");
-                    else rep.Lines.Add("A Blessing of " + bl.God + " was offered, but you cannot carry more.");
+                    if (GiveBlessing(bl.Id)) rep.Lines.Add("You feel the favor of " + bl.God + ".");
+                    else rep.Lines.Add(bl.God + " watches, but grants nothing more.");
                 }
                 if (node.Type == NodeType.Boss)
                 {
                     var eq = ItemCatalog.ForPack(PackId);
-                    if (eq != null && !Equipment.Contains(eq.Id)) { Equipment.Add(eq.Id); rep.Lines.Add("Boss trophy: " + eq.Name + " - " + eq.Description); }
+                    if (eq != null && !Equipment.Contains(eq.Id)) { Equipment.Add(eq.Id); rep.Lines.Add("Trophy: " + eq.Name + "."); }
                 }
                 NodeResolved = true;
             }
             else
             {
                 Men = Math.Max(0, Men - Balance.MenLostOnDefeat);
-                rep.Lines.Insert(0, "Defeat. The crew retreats to the ship. (Men -" + Balance.MenLostOnDefeat + ")");
+                rep.Lines.Insert(0, "Defeat. The crew drags itself back to the ship. Not everyone made it.");
                 // GDD 5.3: losing one battle does not end the run. A Boss must still be beaten to go on.
                 if (node.Type == NodeType.Boss) rep.CanRetry = true;
                 else NodeResolved = true;
@@ -206,6 +206,5 @@ namespace Oddyseus.Core
             return true;
         }
 
-        static string Pct(float f) { return Math.Round(f * 100f) + "%"; }
     }
 }

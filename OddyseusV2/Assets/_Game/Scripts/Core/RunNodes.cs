@@ -59,31 +59,16 @@ namespace Oddyseus.Core
             return text;
         }
 
-        // Applies one outcome and returns its text plus a summary of what changed.
+        // Applies one outcome and returns only its story text. No numbers: the player reads the
+        // result from the top bar and the crew screen, and learns what each choice tends to do.
         public string ApplyOutcome(EventOutcome o, Random rng)
         {
             var lines = new List<string>();
             if (!string.IsNullOrEmpty(o.Text)) lines.Add(o.Text);
-            var changes = new List<string>();
 
-            if (o.Food != 0)
-            {
-                int before = Food;
-                Food = Math.Max(0, Math.Min(Balance.FoodCap, Food + o.Food));
-                changes.Add("Food " + Signed(Food - before));
-            }
-            if (o.Gold != 0)
-            {
-                int before = Gold;
-                Gold = Math.Max(0, Gold + o.Gold);
-                changes.Add("Gold " + Signed(Gold - before));
-            }
-            if (o.Men != 0)
-            {
-                int before = Men;
-                Men = Math.Max(0, Men + o.Men);
-                changes.Add("Men " + Signed(Men - before));
-            }
+            if (o.Food != 0) Food = Math.Max(0, Math.Min(Balance.FoodCap, Food + o.Food));
+            if (o.Gold != 0) Gold = Math.Max(0, Gold + o.Gold);
+            if (o.Men != 0) Men = Math.Max(0, Men + o.Men);
             if (o.HpPercent != 0f)
             {
                 for (int i = 0; i < Heroes.Count; i++)
@@ -94,14 +79,10 @@ namespace Oddyseus.Core
                     int delta = (int)Math.Ceiling(max * Math.Abs(o.HpPercent));
                     h.Hp = o.HpPercent > 0 ? Math.Min(max, h.Hp + delta) : Math.Max(1, h.Hp - delta);
                 }
-                changes.Add("HP " + (o.HpPercent > 0 ? "+" : "-") + Math.Round(Math.Abs(o.HpPercent) * 100f) + "% for everyone");
             }
             if (o.Stamina != 0)
-            {
                 foreach (var h in Heroes)
                     if (h.Alive) h.Stamina = Math.Max(0, Math.Min(Balance.MaxStamina, h.Stamina + o.Stamina));
-                changes.Add("Stamina " + Signed(o.Stamina) + " for everyone");
-            }
             if (o.ReviveOne)
             {
                 var dead = new List<int>();
@@ -112,27 +93,23 @@ namespace Oddyseus.Core
                     Heroes[i].Alive = true;
                     Heroes[i].Hp = Math.Max(1, (int)Math.Ceiling(HeroMaxHp(i) * 0.3f));
                     Heroes[i].Stamina = 1;
-                    changes.Add(HeroData(i).Name + " returns to the crew!");
+                    lines.Add(HeroData(i).Name + " walks out of the dark and rejoins the crew.");
                 }
-                else changes.Add("No one needed to be brought back.");
             }
             if (!string.IsNullOrEmpty(o.EquipmentId))
             {
                 var eq = o.EquipmentId == "random" ? ItemCatalog.RandomBoon(rng, Equipment) : ItemCatalog.GetEquipment(o.EquipmentId);
-                if (eq != null && !Equipment.Contains(eq.Id)) { Equipment.Add(eq.Id); changes.Add("Equipment: " + eq.Name); }
+                if (eq != null && !Equipment.Contains(eq.Id)) { Equipment.Add(eq.Id); lines.Add("You found " + eq.Name + "."); }
             }
             if (!string.IsNullOrEmpty(o.BlessingId))
             {
                 var bl = o.BlessingId == "random" ? ItemCatalog.RandomBlessing(rng) : ItemCatalog.GetBlessing(o.BlessingId);
-                if (bl != null) changes.Add(GiveBlessing(bl.Id) ? "Blessing of " + bl.God : "No room for another Blessing");
+                if (bl != null && GiveBlessing(bl.Id)) lines.Add("You feel the favor of " + bl.God + ".");
             }
             if (o.TimeAtSea != 0) TimeAtSea += o.TimeAtSea;
 
-            if (changes.Count > 0) lines.Add(string.Join("\n", changes.ToArray()));
             return string.Join("\n\n", lines.ToArray());
         }
-
-        static string Signed(int v) { return v >= 0 ? "+" + v : v.ToString(); }
 
         // ---------- Rest Stop ----------
         // GDD 3: at a Rest Stop the player picks Rest OR Shop, not both.
@@ -151,7 +128,7 @@ namespace Oddyseus.Core
             }
             NodeResolved = true;
             Advance();
-            return "The crew rests by the fire.\nHP +" + Math.Round(Balance.RestHeal * 100f) + "% and Stamina +" + Balance.RestStamina + " for every living hero.";
+            return "The crew rests by the fire. Wounds close and tired arms find their strength again.";
         }
 
         public List<ShopItem> ShopStock()
@@ -161,8 +138,8 @@ namespace Oddyseus.Core
             if (n == null) return items;
             var rng = Rng(7000 + n.Id);
 
-            items.Add(new ShopItem { Kind = ShopKind.Food, Name = "Food x1", Description = "Feeds the crew for one battle.", FoodAmount = 1, Price = Balance.FoodPrice });
-            items.Add(new ShopItem { Kind = ShopKind.Food, Name = "Food x3", Description = "A full cask of supplies.", FoodAmount = 3, Price = Balance.FoodPrice * 3 - 5 });
+            items.Add(new ShopItem { Kind = ShopKind.Food, Name = "Food x1", Description = "A sack of grain and dried fish.", FoodAmount = 1, Price = Balance.FoodPrice });
+            items.Add(new ShopItem { Kind = ShopKind.Food, Name = "Food x3", Description = "Enough supplies for a long stretch at sea.", FoodAmount = 3, Price = Balance.FoodPrice * 3 - 5 });
 
             var owned = new List<string>(Equipment);
             for (int i = 0; i < Balance.ShopEquipmentCount; i++)
@@ -196,19 +173,19 @@ namespace Oddyseus.Core
             if (slot < 0 || slot >= stock.Count) { message = "Nothing to buy."; return false; }
             var it = stock[slot];
             if (it.Sold) { message = "Already sold."; return false; }
-            if (Gold < it.Price) { message = "Not enough Gold (" + it.Price + " needed)."; return false; }
+            if (Gold < it.Price) { message = "Not enough Gold."; return false; }
 
             switch (it.Kind)
             {
                 case ShopKind.Food:
-                    if (Food >= Balance.FoodCap) { message = "Food is already full (" + Balance.FoodCap + ")."; return false; }
+                    if (Food >= Balance.FoodCap) { message = "The hold cannot take more food."; return false; }
                     Food = Math.Min(Balance.FoodCap, Food + it.FoodAmount);
                     break;
                 case ShopKind.Equipment:
                     Equipment.Add(it.RefId);
                     break;
                 case ShopKind.Blessing:
-                    if (!GiveBlessing(it.RefId)) { message = "You can carry at most " + Balance.MaxBlessings + " Blessings."; return false; }
+                    if (!GiveBlessing(it.RefId)) { message = "The gods will not grant more favor right now."; return false; }
                     break;
             }
             Gold -= it.Price;

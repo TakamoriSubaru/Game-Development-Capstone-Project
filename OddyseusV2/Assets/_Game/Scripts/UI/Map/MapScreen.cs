@@ -145,8 +145,7 @@ namespace Oddyseus.UI
 
                 case NodeType.RestStop:
                     messagePanel.Show("Rest Stop",
-                        "A quiet harbor. The crew can rest OR trade, not both.\n\n" +
-                        "Rest: every hero recovers HP and 1 Stamina.\nShop: buy Food, equipment and Blessings.",
+                        "A quiet harbor. There is time to rest, or to trade, but not both.",
                         new[] { "Rest", "Shop" },
                         new System.Action[] { Rest, OpenShop });
                     break;

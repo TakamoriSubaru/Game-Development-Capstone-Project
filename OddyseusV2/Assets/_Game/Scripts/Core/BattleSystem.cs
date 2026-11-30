@@ -128,7 +128,7 @@ namespace Oddyseus.Core
             {
                 int dmg = Math.Max(1, (int)Math.Round(u.MaxHp * bleed.Potency));
                 ApplyDamage(u, dmg, false, TurnStartEvents, BattleEventKind.Bleed);
-                Log(u.Name + " bleeds for " + dmg + ".");
+                Log(u.Name + " bleeds.");
             }
             for (int i = u.Statuses.Count - 1; i >= 0; i--)
             {
@@ -227,7 +227,7 @@ namespace Oddyseus.Core
             t.Hp = Math.Min(t.MaxHp, t.Hp + amount);
             int real = t.Hp - before;
             events.Add(new BattleEvent { Target = t, Amount = real, Kind = BattleEventKind.Heal });
-            Log("  " + t.Name + " recovers " + real + " HP.");
+            Log("  " + t.Name + " recovers.");
         }
 
         void ApplyStatus(Unit actor, Unit t, Skill skill, List<BattleEvent> events)
@@ -257,8 +257,18 @@ namespace Oddyseus.Core
         {
             t.Hp = Math.Max(0, t.Hp - dmg);
             events.Add(new BattleEvent { Target = t, Amount = dmg, Kind = kind, Crit = crit, Killed = !t.Alive });
-            Log("  " + t.Name + " takes " + dmg + (crit ? " (critical)" : "") + (t.Alive ? "." : " and falls."));
+            Log("  " + t.Name + (t.Alive ? " takes " + HitWord(dmg, t) + (crit ? " (critical)." : ".") : " falls."));
             if (!t.Alive) t.Statuses.Clear();
+        }
+
+        // The log never shows numbers: the player reads how hard a hit was from words.
+        static string HitWord(int dmg, Unit t)
+        {
+            float f = (float)dmg / Math.Max(1, t.MaxHp);
+            if (f >= 0.3f) return "a crushing blow";
+            if (f >= 0.15f) return "a heavy blow";
+            if (f >= 0.07f) return "a solid hit";
+            return "a light hit";
         }
 
         void CheckOutcome()

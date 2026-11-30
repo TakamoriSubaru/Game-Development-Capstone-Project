@@ -121,10 +121,9 @@ namespace Oddyseus.UI
                 card.Bind(run, i, chosen.Contains(i), usable, usable ? (System.Action)(() => TogglePrep(k)) : null);
             }
 
-            string info = "Choose up to " + Balance.PartySize + " heroes (" + chosen.Count + " chosen).\n" +
-                          "Fighting costs 1 Stamina. Heroes who stay on the ship recover 1.\n" +
-                          "Food: " + run.Food + (run.Food <= 0 ? "  (none left: the party will fight hungry)" : "  (1 will be eaten)");
-            if (exhausted) info += "\nEveryone is out of Stamina: the party fights exhausted.";
+            string info = "Choose up to " + Balance.PartySize + " heroes (" + chosen.Count + " chosen).";
+            if (run.Food <= 0) info += "\nThe food is gone.";
+            if (exhausted) info += "\nEveryone is worn out.";
             UIUtil.SetText(prepInfoText, info);
             fightButton.interactable = chosen.Count > 0;
         }
@@ -211,9 +210,8 @@ namespace Oddyseus.UI
 
         string TurnOrderLine()
         {
-            var names = new List<string>();
-            foreach (var u in battle.TurnOrder) names.Add(u.IsEnemy ? "<color=#ff8a80>" + u.Name + "</color>" : u.Name);
-            return "Round " + battle.Round + ": " + string.Join(" > ", names.ToArray());
+            // Only the round number: who acts next is not shown, the player reads speed from experience.
+            return "Round " + battle.Round;
         }
 
         void PickSkill(Skill s)
@@ -367,11 +365,12 @@ namespace Oddyseus.UI
                 {
                     case BattleEventKind.Damage:
                     case BattleEventKind.Bleed:
-                        slot.Popup("-" + e.Amount + (e.Crit ? "!" : ""), damageColor);
+                        // Exact numbers only on heroes; on enemies just the impact.
+                        slot.Popup(e.Target.IsEnemy ? (e.Crit ? "Critical!" : "Hit") : "-" + e.Amount + (e.Crit ? "!" : ""), damageColor);
                         hit = true;
                         break;
                     case BattleEventKind.Heal:
-                        slot.Popup("+" + e.Amount, healColor);
+                        slot.Popup(e.Target.IsEnemy ? "Healed" : "+" + e.Amount, healColor);
                         heal = true;
                         break;
                     default:

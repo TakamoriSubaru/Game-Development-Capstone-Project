@@ -24,21 +24,21 @@ namespace Oddyseus.Data
         {
             Ev("shrine", "A Forgotten Shrine",
                "Vines cover a small altar to the gods. A few coins still glint in the offering bowl.",
-               C("Leave an offering (Gold -30)", new EventOutcome { Text = "The air grows warm. Someone up there is listening.", Gold = -30, BlessingId = "random" }),
+               C("Leave an offering of gold", new EventOutcome { Text = "The air grows warm. Someone up there is listening.", Gold = -30, BlessingId = "random" }),
                C("Take the coins", new EventOutcome { Weight = 2, Text = "Nobody stops you.", Gold = 35 },
                                    new EventOutcome { Weight = 1, Text = "Thunder rolls. A storm batters the ship that night.", Gold = 35, HpPercent = -0.15f }),
                C("Pray and move on", new EventOutcome { Text = "The crew feels lighter.", Stamina = 1 })),
 
             Ev("castaway", "The Castaway",
                "A thin man waves from a rock, begging to be taken aboard.",
-               C("Take him aboard (Food -1)", new EventOutcome { Weight = 3, Text = "He rows hard to repay you.", Food = -1, Men = 1 },
+               C("Take him aboard", new EventOutcome { Weight = 3, Text = "He rows hard to repay you.", Food = -1, Men = 1 },
                                               new EventOutcome { Weight = 1, Text = "He steals what he can and slips away at night.", Food = -2, Gold = -20 }),
                C("Sail past", O("His cries fade behind you."))),
 
             Ev("merchant", "Phoenician Trader",
                "A trading ship pulls alongside. The captain grins and shows his goods.",
-               C("Buy supplies (Gold -25)", new EventOutcome { Text = "Barrels of grain and dried fish.", Gold = -25, Food = 3 }),
-               C("Trade Food for gold (Food -2)", new EventOutcome { Text = "He pays well for fresh food.", Food = -2, Gold = 45 }),
+               C("Buy supplies", new EventOutcome { Text = "Barrels of grain and dried fish.", Gold = -25, Food = 3 }),
+               C("Sell some of our food", new EventOutcome { Text = "He pays well for fresh food.", Food = -2, Gold = 45 }),
                C("Wave him off", O("The trader shrugs and sails away."))),
 
             Ev("wine", "Cask of Strong Wine",
@@ -120,7 +120,7 @@ namespace Oddyseus.Data
                 int j = rng.Next(i + 1);
                 var t = outcomes[i]; outcomes[i] = outcomes[j]; outcomes[j] = t;
             }
-            var ev = new EventDef { Id = "resource", Title = "Resource Island", Body = Stories[s] + "\n\nEach choice hides a different reward and cost." };
+            var ev = new EventDef { Id = "resource", Title = "Resource Island", Body = Stories[s] };
             for (int i = 0; i < 3; i++) ev.Choices.Add(C(Places[s][i], outcomes[i]));
             return ev;
         }

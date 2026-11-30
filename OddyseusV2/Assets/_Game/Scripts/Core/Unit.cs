@@ -93,15 +93,29 @@ namespace Oddyseus.Core
             Statuses.Add(new StatusEffect { Type = t, TurnsLeft = turns, Potency = potency });
         }
 
-        // Short text for the UI, e.g. "ATK+ (2)  Bleed (3)".
+        // Short text for the UI, e.g. "ATK+  Bleed".
         public string StatusLine
         {
             get
             {
                 var parts = new List<string>();
                 for (int i = 0; i < Statuses.Count; i++)
-                    parts.Add(StatusShort(Statuses[i].Type) + " (" + Statuses[i].TurnsLeft + ")");
+                    parts.Add(StatusShort(Statuses[i].Type));   // no turn counts: the player learns how long things last
                 return string.Join("  ", parts.ToArray());
+            }
+        }
+
+        // Enemy health in words instead of numbers.
+        public string Condition
+        {
+            get
+            {
+                if (!Alive) return "Fallen";
+                float f = (float)Hp / MaxHp;
+                if (f > 0.75f) return "Healthy";
+                if (f > 0.4f) return "Wounded";
+                if (f > 0.15f) return "Bloodied";
+                return "Near death";
             }
         }
 
