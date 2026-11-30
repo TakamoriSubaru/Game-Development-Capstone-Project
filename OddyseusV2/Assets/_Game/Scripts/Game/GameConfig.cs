@@ -1,0 +1,87 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Oddyseus.Game
+{
+    // ONE asset that holds all art and audio the code needs.
+    // Create it with: Project window > right click > Create > Oddyseus > Game Config,
+    // name it exactly "GameConfig" and put it in a folder named "Resources".
+    // Only what you drag in here goes into the build, so the Web build stays small.
+    [CreateAssetMenu(fileName = "GameConfig", menuName = "Oddyseus/Game Config")]
+    public class GameConfig : ScriptableObject
+    {
+        [Serializable]
+        public class SpriteEntry
+        {
+            [Tooltip("Id from the code, e.g. odysseus, sea_raider, boss_3, Battle, OpenSea, apollo")]
+            public string id;
+            public Sprite sprite;
+        }
+
+        [Header("Fallbacks (used when an id has no sprite yet)")]
+        public Sprite defaultPortrait;
+        public Sprite defaultIcon;
+        public Sprite defaultBackground;
+
+        [Header("Portraits: hero ids (odysseus, polites...), enemy ids (sea_raider...), boss_1..boss_20")]
+        public List<SpriteEntry> portraits = new List<SpriteEntry>();
+
+        [Header("Map node icons: Battle, Elite, Event, Resource, RestStop, Boss, GodRealm, Unknown")]
+        public List<SpriteEntry> nodeIcons = new List<SpriteEntry>();
+
+        [Header("Battle backgrounds: OpenSea, CoastalRaid, Cave, Underworld, OpenWilds, GodRealm")]
+        public List<SpriteEntry> backgrounds = new List<SpriteEntry>();
+
+        [Header("Pack art: 1..20")]
+        public List<SpriteEntry> packArt = new List<SpriteEntry>();
+
+        [Header("Item icons: equipment ids and blessing ids (apollo, zeus...)")]
+        public List<SpriteEntry> itemIcons = new List<SpriteEntry>();
+
+        [Header("Music")]
+        public AudioClip titleMusic;
+        public AudioClip mapMusic;
+        public AudioClip battleMusic;
+        public AudioClip bossMusic;
+
+        [Header("Sound effects")]
+        public AudioClip clickSfx;
+        public AudioClip hitSfx;
+        public AudioClip healSfx;
+        public AudioClip statusSfx;
+        public AudioClip victorySfx;
+        public AudioClip defeatSfx;
+
+        public Sprite Portrait(string id) { return Find(portraits, id, defaultPortrait); }
+        public Sprite NodeIcon(string id) { return Find(nodeIcons, id, defaultIcon); }
+        public Sprite Background(string id) { return Find(backgrounds, id, defaultBackground); }
+        public Sprite PackArt(int packId) { return Find(packArt, packId.ToString(), defaultIcon); }
+        public Sprite ItemIcon(string id) { return Find(itemIcons, id, defaultIcon); }
+
+        static Sprite Find(List<SpriteEntry> list, string id, Sprite fallback)
+        {
+            if (list != null)
+                for (int i = 0; i < list.Count; i++)
+                    if (list[i] != null && list[i].sprite != null && list[i].id == id) return list[i].sprite;
+            return fallback;
+        }
+
+        static GameConfig cached;
+
+        public static GameConfig Instance
+        {
+            get
+            {
+                if (cached != null) return cached;
+                cached = Resources.Load<GameConfig>("GameConfig");
+                if (cached == null)
+                {
+                    Debug.LogWarning("Oddyseus: no Resources/GameConfig asset found. Using empty art and audio.");
+                    cached = CreateInstance<GameConfig>();
+                }
+                return cached;
+            }
+        }
+    }
+}
