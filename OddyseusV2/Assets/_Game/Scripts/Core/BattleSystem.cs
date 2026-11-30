@@ -17,7 +17,7 @@ namespace Oddyseus.Core
     // Pure battle logic (no UnityEngine), so it can be tested outside Unity.
     // Flow: Begin() -> loop { NextActor() -> UseSkill / UseBlessing / PerformEnemyTurn } until Outcome != Ongoing.
     // Speed: every round each unit rolls between SpeedMin and SpeedMax. Highest acts first (GDD 5).
-    public class BattleSystem
+    public partial class BattleSystem
     {
         public readonly List<Unit> Allies = new List<Unit>();
         public readonly List<Unit> Enemies = new List<Unit>();
@@ -103,6 +103,8 @@ namespace Oddyseus.Core
                 pos++;
                 if (pos >= order.Count)
                 {
+                    if (Round > 0) CrewPhase();
+                    if (Outcome != BattleOutcome.Ongoing) break;
                     StartRound();
                     pos = 0;
                     if (order.Count == 0) { CheckOutcome(); break; }
@@ -259,6 +261,7 @@ namespace Oddyseus.Core
             events.Add(new BattleEvent { Target = t, Amount = dmg, Kind = kind, Crit = crit, Killed = !t.Alive });
             Log("  " + t.Name + (t.Alive ? " takes " + HitWord(dmg, t) + (crit ? " (critical)." : ".") : " falls."));
             if (!t.Alive) t.Statuses.Clear();
+            CheckStandoffSaved(t);
         }
 
         // The log never shows numbers: the player reads how hard a hit was from words.

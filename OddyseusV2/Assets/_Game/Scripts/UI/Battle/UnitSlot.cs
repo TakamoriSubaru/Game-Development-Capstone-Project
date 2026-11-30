@@ -25,6 +25,8 @@ namespace Oddyseus.UI
         [SerializeField] GameObject turnMark;
         [Tooltip("Shown when this unit can be clicked as a target")]
         [SerializeField] GameObject targetMark;
+        [Tooltip("Optional. Shown on an enemy that has cornered a sailor (Standoff): kill it before the round ends")]
+        [SerializeField] GameObject standoffMark;
         [Tooltip("Optional. Fades the slot when the unit has fallen")]
         [SerializeField] CanvasGroup canvasGroup;
 
@@ -60,6 +62,7 @@ namespace Oddyseus.UI
             UIUtil.SetFill(hpFill, (float)Unit.Hp / Unit.MaxHp);
             UIUtil.SetText(statusText, Unit.Alive ? Unit.StatusLine : "Fallen");
             if (canvasGroup != null) canvasGroup.alpha = Unit.Alive ? 1f : 0.35f;
+            UIUtil.SetActive(standoffMark, Unit.InStandoff && Unit.Alive);
         }
 
         public void SetTurn(bool on) { UIUtil.SetActive(turnMark, on); }

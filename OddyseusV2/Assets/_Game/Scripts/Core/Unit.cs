@@ -18,6 +18,7 @@ namespace Oddyseus.Core
         public float AtkBonus, DefBonus, HealBonus, CritBonus;
         public int SpeedBonus;
         public int Speed;                // this round's roll
+        public bool InStandoff;          // an enemy holding a cornered sailor
 
         public bool Alive { get { return Hp > 0; } }
         public string Name { get { return Data.Name; } }
@@ -101,6 +102,7 @@ namespace Oddyseus.Core
                 var parts = new List<string>();
                 for (int i = 0; i < Statuses.Count; i++)
                     parts.Add(StatusShort(Statuses[i].Type));   // no turn counts: the player learns how long things last
+                if (InStandoff) parts.Insert(0, "STANDOFF");
                 return string.Join("  ", parts.ToArray());
             }
         }

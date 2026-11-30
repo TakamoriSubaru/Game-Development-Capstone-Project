@@ -113,7 +113,7 @@ Urutan anak di Canvas: TopBar, MapArea, dan tombol-tombol di atas, lalu panel-pa
 
 Susun di Canvas:
 1. **Background** (Image full screen) dan **Title Text**.
-2. **4 HeroSlot** di kiri dan **5 EnemySlot** di kanan. Tiap slot pakai script `UnitSlot`, isinya Button, Portrait, Name Text, Hp Text, Hp Fill (Filled), Status Text, Popup Text (text besar di atas portrait), Turn Mark (misalnya panah), Target Mark (misalnya kotak merah), dan Canvas Group *(opsional)*. Buat satu slot dulu, jadikan prefab, lalu duplikat.
+2. **4 HeroSlot** di kiri dan **5 EnemySlot** di kanan. Tiap slot pakai script `UnitSlot`, isinya Button, Portrait, Name Text, Hp Text, Hp Fill (Filled), Status Text, Popup Text (text besar di atas portrait), Turn Mark (misalnya panah), Target Mark (misalnya kotak merah), Standoff Mark *(opsional, untuk slot musuh: tanda sailor terjebak)*, dan Canvas Group *(opsional)*. Buat satu slot dulu, jadikan prefab, lalu duplikat.
 3. **4 SkillButton** di bawah (script `SkillButton`: Button, Name Text, Description Text, Selected Mark) dan 1 tombol **Blessing**.
 4. Text **Turn**, **Turn Order**, dan **Log** (log: rata kiri, sekitar 6 baris).
 5. **BlessingPanel**: panel dengan List Parent (Vertical Layout Group) dan tombol Cancel.
@@ -129,7 +129,8 @@ Title → New Run → pilih 1 dari 3 Pack → map 9 pulau (Battle, ?, Event, Res
 
 - **Battle**: pilih sampai 4 hero. Yang ikut bertarung -1 Stamina, yang tinggal di kapal +1 Stamina. Tiap battle makan 1 Food. Urutan giliran berdasarkan roll Speed. Klik skill, lalu klik target.
 - **Blessing**: dipakai sebagai aksi di battle. Sekali pakai, dan Stamina hero yang terkena jadi 0.
-- **Ending**: ditentukan oleh siapa yang masih hidup saat sampai di Ithaca. Good = semua 8 hero hidup dan tidak ada Men yang hilang, True = hanya Odysseus yang hidup, Normal = di antaranya. Pemain tidak diberi tahu ending mana yang akan didapat. Ending yang sudah ditemukan tersimpan dan ditampilkan di Title.
+- **Ending**: ditentukan oleh siapa yang masih hidup saat sampai di Ithaca. Good = semua 8 hero hidup dan minimal 15 Men, True = hanya Odysseus yang hidup, Normal = di antaranya. Pemain tidak diberi tahu ending mana yang akan didapat. Ending yang sudah ditemukan tersimpan dan ditampilkan di Title.
+- **Crew (Men)**: mulai 20 Men dan tidak bisa bertambah. Setiap akhir round kru beraksi sendiri: menyerang musuh acak, mem-buff hero acak, atau blunder. Blunder = seorang sailor terjebak **standoff** dengan satu musuh (slot musuh menampilkan Standoff Mark); bunuh musuh itu sebelum round berikutnya selesai, kalau tidak sailor itu mati. Kru lapar (Food 0) lebih sering blunder. Good Ending butuh semua hero hidup dan minimal 15 Men.
 - **Informasi sengaja samar** (gaya Darkest Dungeon): HP musuh hanya berupa kata (Healthy, Wounded, Bloodied, Near death), deskripsi skill dan item tanpa angka, hasil event tanpa angka, urutan giliran tidak ditampilkan, dan map hanya terlihat 2 kolom ke depan (`Balance.ScoutRange`). Angka sebenarnya ada di folder `Data`.
 - **Kalah**: kalah di battle biasa tidak langsung game over, tapi hero yang gugur hilang permanen. Run berakhir kalau Men = 0, Odysseus gugur, atau semua hero gugur.
 - **Save otomatis** setiap pindah pulau dan setelah battle. **Continue** di Title melanjutkan run.

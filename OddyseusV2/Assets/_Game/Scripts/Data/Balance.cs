@@ -11,7 +11,7 @@ namespace Oddyseus.Data
         public const int LoadoutSize = 4;             // GDD 5.2: 4 of 8 skills
 
         // Resources (GDD 6.1)
-        public const int StartMen = 10;
+        public const int StartMen = 20;               // Men never come back
         public const int StartFood = 4;
         public const int StartGold = 60;
         public const int FoodCap = 12;
@@ -50,7 +50,17 @@ namespace Oddyseus.Data
         public const int MapWeightUnknown = 15;
         public const int MapWeightElite = 12;
 
+        // Crew (Men) acting on their own at the end of every round. Chances add up to 100.
+        public const int CrewAttackChance = 45;
+        public const int CrewBuffChance = 30;
+        public const int CrewBlunderChance = 25;      // a sailor gets cornered (Standoff)
+        public const int CrewHungryBlunderBonus = 15; // with no Food, blunders replace some attacks
+        public const float CrewBaseDamage = 3f;
+        public const float CrewDamagePerMan = 0.5f;   // 20 Men = 13 damage on Floor 1
+        public const float CrewBuffPotency = 0.15f;
+
         // Endings
+        public const int GoodEndingMinMen = 15;       // Good Ending: all heroes alive and at least this many Men
         public const bool SecretEndingEnabled = false; // GDD 7: idea still pending approval
         public const int SecretEndingTimeAtSea = 60;
     }

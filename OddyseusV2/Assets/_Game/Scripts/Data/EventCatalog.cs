@@ -31,7 +31,7 @@ namespace Oddyseus.Data
 
             Ev("castaway", "The Castaway",
                "A thin man waves from a rock, begging to be taken aboard.",
-               C("Take him aboard", new EventOutcome { Weight = 3, Text = "He rows hard to repay you.", Food = -1, Men = 1 },
+               C("Take him aboard", new EventOutcome { Weight = 3, Text = "He knows these waters, and shows you where to fish.", Food = 1 },
                                               new EventOutcome { Weight = 1, Text = "He steals what he can and slips away at night.", Food = -2, Gold = -20 }),
                C("Sail past", O("His cries fade behind you."))),
 

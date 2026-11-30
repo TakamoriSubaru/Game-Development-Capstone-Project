@@ -12,7 +12,7 @@ namespace Oddyseus.Data
     }
 
     // GDD 7. The ending depends on who is still alive when the ship reaches Ithaca:
-    //   Good   = all 8 heroes alive AND no sailor lost (Men >= starting Men). The hardest.
+    //   Good   = all 8 heroes alive AND at least Balance.GoodEndingMinMen Men left. The hardest.
     //   True   = Odysseus is the ONLY hero left alive.
     //   Normal = anything in between.
     //   Secret = (idea, off by default) the voyage took too long.
@@ -21,7 +21,7 @@ namespace Oddyseus.Data
         public static readonly EndingDef Good = new EndingDef
         {
             Id = "good", Title = "Good Ending: All Hands Home",
-            Requirement = "Every hero alive and no sailor lost.",
+            Requirement = "Every hero alive and most of the sailors too.",
             Text = "Every hero and every sailor steps onto Ithaca's shore. The gods threw everything they had at this ship, " +
                    "and not one name has to be carved into stone. Tonight the whole island feasts, and the songs they sing " +
                    "will be about a crew that stayed together."
@@ -84,7 +84,7 @@ namespace Oddyseus.Data
             return o >= 0 && run.Heroes[o].Alive;
         }
 
-        static bool IsGood(Run run) { return run.AliveHeroCount == run.Heroes.Count && run.Men >= run.StartMen; }
+        static bool IsGood(Run run) { return run.AliveHeroCount == run.Heroes.Count && run.Men >= Balance.GoodEndingMinMen; }
         static bool IsTrue(Run run) { return OdysseusAlive(run) && run.AliveHeroCount == 1; }
 
         // One line per hero for the end screen.

@@ -105,13 +105,22 @@ namespace Oddyseus.Core
             foreach (var d in enc.Enemies) enemies.Add(new Unit(d, true, d.MaxHp, d.MaxHp));
 
             var b = new BattleSystem(allies, enemies, Rng(3000 + CurrentNode + TimeAtSea * 31).Next());
+            b.CrewMen = Men;
+            b.CrewHungry = hungry;
+            b.Floor = Floor;
             return b;
         }
 
         // Writes the result back into the run: HP, deaths, rewards, Blessings used.
         public BattleReport FinishBattle(BattleSystem b, Encounter enc)
         {
+            b.EndCrew();
             var rep = new BattleReport { Victory = b.Outcome == BattleOutcome.Victory };
+            if (b.MenLostInBattle > 0)
+            {
+                Men = Math.Max(0, Men - b.MenLostInBattle);
+                rep.Lines.Add(b.MenLostInBattle == 1 ? "A sailor did not come back." : "Sailors did not come back.");
+            }
             var node = CurrentMapNode;
 
             foreach (var u in b.Allies)
