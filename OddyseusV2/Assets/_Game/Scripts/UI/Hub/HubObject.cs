@@ -58,13 +58,22 @@ namespace Oddyseus.UI
             if (Clicked != null) Clicked(this);
         }
 
-        // Called by HubScreen: blocks hover changes on every object while an animation plays.
+        // Called by LobbyScreen: blocks hover changes on every object while an animation plays.
         public void SetLocked(bool on) { locked = on; }
+
+        // Back to the normal look (after coming back from the Character Room).
+        public void ResetLook()
+        {
+            Hovered = false;
+            transform.localScale = baseScale;
+            if (image != null && normalSprite != null) image.sprite = normalSprite;
+            OnUnhover();
+        }
 
         protected virtual void OnHover() { }
         protected virtual void OnUnhover() { }
 
-        // The animation after a click. HubScreen waits for it, then fades and changes scene.
+        // The animation after a click. LobbyScreen waits for it, then fades and changes scene.
         public virtual IEnumerator PlayPress()
         {
             yield return Tween(0.15f, t => transform.localScale = baseScale * Mathf.Lerp(hoverScale, hoverScale * 1.06f, t));

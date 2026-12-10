@@ -15,11 +15,11 @@ using Object = UnityEngine.Object;
 namespace Oddyseus.EditorTools
 {
     // ONE CLICK SETUP.  Menu: Oddyseus > Build All Scenes And Prefabs
-    // Builds every scene (Title, Hub, Lobby, Map, Battle) and every prefab with plain placeholder boxes,
+    // Builds every scene (Title, Lobby, Map, Battle) and every prefab with plain placeholder boxes,
     // wires every script slot, and fills the Scene List. After that you only change how things LOOK:
     // swap sprites, colors, fonts, sizes and positions. Do not rename objects that scripts point to;
     // moving and restyling them is always safe.
-    // Running it again OVERWRITES the 5 scenes and the prefabs in _Game/Prefabs (it asks first).
+    // Running it again OVERWRITES the 4 scenes and the prefabs in _Game/Prefabs (it asks first).
     public static class OddyseusSetup
     {
         const string Root = "Assets/_Game";
@@ -42,7 +42,7 @@ namespace Oddyseus.EditorTools
         public static void BuildAll()
         {
             if (!EditorUtility.DisplayDialog("Oddyseus setup",
-                "This builds the scenes Title, Hub, Lobby, Map and Battle and the prefabs in _Game/Prefabs.\n\n" +
+                "This builds the scenes Title, Lobby, Map and Battle and the prefabs in _Game/Prefabs.\n\n" +
                 "Existing files with those names are OVERWRITTEN. Continue?", "Build", "Cancel")) return;
 
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -62,13 +62,12 @@ namespace Oddyseus.EditorTools
             var p = BuildPrefabs();
 
             BuildTitle();
-            BuildHub(p);
             BuildLobby(p);
             BuildMap(p);
             BuildBattle(p);
 
             var list = new System.Collections.Generic.List<EditorBuildSettingsScene>();
-            foreach (var n in new[] { "Title", "Hub", "Lobby", "Map", "Battle" })
+            foreach (var n in new[] { "Title", "Lobby", "Map", "Battle" })
                 list.Add(new EditorBuildSettingsScene(ScenesDir + "/" + n + ".unity", true));
             string story = ScenesDir + "/Story.unity";
             if (File.Exists(story)) list.Add(new EditorBuildSettingsScene(story, true));
@@ -106,20 +105,27 @@ namespace Oddyseus.EditorTools
 
         // ---------------------------------------------------------------- prefabs
 
+        // Prefabs are loaded from disk every time they are used: Unity can unload asset objects
+        // when a new scene is opened, which made the old references "destroyed".
         class Prefabs
         {
-            public MessagePanel Message;
-            public SettingsPanel Settings;
-            public HeroCard HeroCard;
-            public MapNodeButton MapNode;
-            public Image MapLine;
-            public ShopItemRow ShopRow;
-            public SkillRow SkillRow;
-            public BlessingButton Blessing;
-            public ArchiveHeroButton ArchiveHero;
-            public UnitSlot UnitSlot;
-            public SkillButton SkillButton;
-            public PackCard PackCard;
+            static T Load<T>(string name) where T : Component
+            {
+                var go = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabsDir + "/" + name + ".prefab");
+                return go != null ? go.GetComponent<T>() : null;
+            }
+            public MessagePanel Message { get { return Load<MessagePanel>("MessagePanel"); } }
+            public SettingsPanel Settings { get { return Load<SettingsPanel>("SettingsPanel"); } }
+            public HeroCard HeroCard { get { return Load<HeroCard>("HeroCard"); } }
+            public MapNodeButton MapNode { get { return Load<MapNodeButton>("MapNode"); } }
+            public Image MapLine { get { return Load<Image>("MapLine"); } }
+            public ShopItemRow ShopRow { get { return Load<ShopItemRow>("ShopItemRow"); } }
+            public SkillRow SkillRow { get { return Load<SkillRow>("SkillRow"); } }
+            public BlessingButton Blessing { get { return Load<BlessingButton>("BlessingButton"); } }
+            public ArchiveHeroButton ArchiveHero { get { return Load<ArchiveHeroButton>("ArchiveHeroButton"); } }
+            public UnitSlot UnitSlot { get { return Load<UnitSlot>("UnitSlot"); } }
+            public SkillButton SkillButton { get { return Load<SkillButton>("SkillButton"); } }
+            public PackCard PackCard { get { return Load<PackCard>("PackCard"); } }
         }
 
         static Prefabs BuildPrefabs()
@@ -139,7 +145,7 @@ namespace Oddyseus.EditorTools
                 var c = root.gameObject.AddComponent<MessagePanel>();
                 Set(c, "titleText", title); Set(c, "bodyText", body);
                 SetArray(c, "buttons", b1, b2, b3);
-                p.Message = Save(root, "MessagePanel").GetComponent<MessagePanel>();
+                Save(root, "MessagePanel");
             }
             // SettingsPanel
             {
@@ -153,7 +159,7 @@ namespace Oddyseus.EditorTools
                 var close = Btn(box, "CloseButton", "Close", V(0, -160), V(240, 70));
                 var c = root.gameObject.AddComponent<SettingsPanel>();
                 Set(c, "musicSlider", music); Set(c, "sfxSlider", sfx); Set(c, "closeButton", close);
-                p.Settings = Save(root, "SettingsPanel").GetComponent<SettingsPanel>();
+                Save(root, "SettingsPanel");
             }
             // HeroCard
             {
@@ -173,7 +179,7 @@ namespace Oddyseus.EditorTools
                 Set(c, "nameText", name); Set(c, "roleText", role); Set(c, "hpText", hp);
                 Set(c, "hpFill", bar); Set(c, "staminaText", stam);
                 Set(c, "selectedMark", selected.gameObject); Set(c, "disabledMark", disabled.gameObject);
-                p.HeroCard = Save(root, "HeroCard").GetComponent<HeroCard>();
+                Save(root, "HeroCard");
             }
             // MapNode
             {
@@ -187,13 +193,13 @@ namespace Oddyseus.EditorTools
                 var c = root.gameObject.AddComponent<MapNodeButton>();
                 Set(c, "button", button); Set(c, "icon", icon.GetComponent<Image>()); Set(c, "label", label);
                 Set(c, "currentMark", current.gameObject); Set(c, "reachableMark", reach.gameObject);
-                p.MapNode = Save(root, "MapNode").GetComponent<MapNodeButton>();
+                Save(root, "MapNode");
             }
             // MapLine
             {
                 var root = Place(Img(UI("MapLine", canvas), Color.white), V(0.5f, 0.5f), V(0, 0), V(10, 6));
                 NoRaycast(root);
-                p.MapLine = Save(root, "MapLine").GetComponent<Image>();
+                Save(root, "MapLine");
             }
             // ShopItemRow
             {
@@ -209,7 +215,7 @@ namespace Oddyseus.EditorTools
                 var c = root.gameObject.AddComponent<ShopItemRow>();
                 Set(c, "icon", icon.GetComponent<Image>()); Set(c, "nameText", name); Set(c, "descriptionText", desc);
                 Set(c, "priceText", price); Set(c, "buyButton", buy); Set(c, "soldMark", sold.gameObject);
-                p.ShopRow = Save(root, "ShopItemRow").GetComponent<ShopItemRow>();
+                Save(root, "ShopItemRow");
             }
             // SkillRow
             {
@@ -221,7 +227,7 @@ namespace Oddyseus.EditorTools
                 NoRaycast(mark);
                 var c = root.gameObject.AddComponent<SkillRow>();
                 Set(c, "button", button); Set(c, "nameText", name); Set(c, "descriptionText", desc); Set(c, "equippedMark", mark.gameObject);
-                p.SkillRow = Save(root, "SkillRow").GetComponent<SkillRow>();
+                Save(root, "SkillRow");
             }
             // BlessingButton
             {
@@ -233,7 +239,7 @@ namespace Oddyseus.EditorTools
                 NoRaycast(icon);
                 var c = root.gameObject.AddComponent<BlessingButton>();
                 Set(c, "button", button); Set(c, "icon", icon.GetComponent<Image>()); Set(c, "nameText", name); Set(c, "descriptionText", desc);
-                p.Blessing = Save(root, "BlessingButton").GetComponent<BlessingButton>();
+                Save(root, "BlessingButton");
             }
             // ArchiveHeroButton
             {
@@ -245,7 +251,7 @@ namespace Oddyseus.EditorTools
                 NoRaycast(sel); NoRaycast(portrait);
                 var c = root.gameObject.AddComponent<ArchiveHeroButton>();
                 Set(c, "button", button); Set(c, "portrait", portrait.GetComponent<Image>()); Set(c, "nameText", name); Set(c, "selectedMark", sel.gameObject);
-                p.ArchiveHero = Save(root, "ArchiveHeroButton").GetComponent<ArchiveHeroButton>();
+                Save(root, "ArchiveHeroButton");
             }
             // UnitSlot
             {
@@ -268,7 +274,7 @@ namespace Oddyseus.EditorTools
                 Set(c, "hpText", hp); Set(c, "hpFill", bar); Set(c, "statusText", status); Set(c, "popupText", popup);
                 Set(c, "turnMark", turn.gameObject); Set(c, "targetMark", target.gameObject);
                 Set(c, "standoffMark", standoff.gameObject); Set(c, "canvasGroup", group);
-                p.UnitSlot = Save(root, "UnitSlot").GetComponent<UnitSlot>();
+                Save(root, "UnitSlot");
             }
             // SkillButton
             {
@@ -281,7 +287,7 @@ namespace Oddyseus.EditorTools
                 NoRaycast(sel);
                 var c = root.gameObject.AddComponent<SkillButton>();
                 Set(c, "button", button); Set(c, "nameText", name); Set(c, "descriptionText", desc); Set(c, "selectedMark", sel.gameObject);
-                p.SkillButton = Save(root, "SkillButton").GetComponent<SkillButton>();
+                Save(root, "SkillButton");
             }
             // PackCard
             {
@@ -295,7 +301,7 @@ namespace Oddyseus.EditorTools
                 var c = root.gameObject.AddComponent<PackCard>();
                 Set(c, "button", button); Set(c, "art", art.GetComponent<Image>());
                 Set(c, "nameText", name); Set(c, "bossText", boss); Set(c, "descriptionText", desc);
-                p.PackCard = Save(root, "PackCard").GetComponent<PackCard>();
+                Save(root, "PackCard");
             }
 
             Object.DestroyImmediate(canvas.gameObject);
@@ -318,12 +324,13 @@ namespace Oddyseus.EditorTools
             SaveScene("Title");
         }
 
-        static void BuildHub(Prefabs p)
+        // Lobby = one room with 4 objects (Limbus Company style) + the Character Room inside the same scene.
+        static void BuildLobby(Prefabs p)
         {
-            var canvas = NewScene("Hub");
+            var canvas = NewScene("Lobby");
             Stretch(Img(UI("RoomBackground", canvas), new Color(0.16f, 0.13f, 0.11f)));
 
-            // Lobby: the character
+            // Character -> Character Room
             var character = Place(Img(UI("Character", canvas), new Color(0.55f, 0.55f, 0.6f)), V(0.5f, 0.5f), V(-600, -60), V(380, 700));
             Label(character, "LOBBY");
             var ho = character.gameObject.AddComponent<HubObject>();
@@ -361,36 +368,25 @@ namespace Oddyseus.EditorTools
             SetEnum(hd, "destination", (int)HubDestination.Exit); Set(hd, "image", door.GetComponent<Image>());
             Set(hd, "lightBehind", light.gameObject);
 
-            var message = Panel(p.Message, canvas);
-            var fade = Stretch(Img(UI("Fade", canvas), Color.black));
-            var fg = fade.gameObject.AddComponent<CanvasGroup>();
-            fg.alpha = 0f; fg.blocksRaycasts = false;
-
-            var c = Controller<HubScreen>("HubScreen");
-            Set(c, "fade", fg); Set(c, "messagePanel", message);
-            SaveScene("Hub");
-        }
-
-        static void BuildLobby(Prefabs p)
-        {
-            var canvas = NewScene("Lobby");
-            Stretch(Img(UI("Background", canvas), new Color(0.12f, 0.14f, 0.18f)));
-            var ch = Place(Img(UI("CharacterImage", canvas), Color.white), V(0.5f, 0.5f), V(-300, -60), V(600, 900));
+            // ---- Character Room (a full-screen panel in the same scene)
+            var room = Stretch(Img(UI("CharacterRoom", canvas), new Color(0.12f, 0.14f, 0.18f)));
+            var ch = Place(Img(UI("CharacterImage", room), Color.white), V(0.5f, 0.5f), V(-300, -60), V(600, 900));
             var chButton = ch.gameObject.AddComponent<Button>();
-            var chName = Txt(canvas, "CharacterNameText", "Odysseus", 40, TextAlignmentOptions.Center, V(0.5f, 0), V(-300, 50), V(600, 60));
-            var bubble = Place(Img(UI("SpeechBubble", canvas), new Color(0.95f, 0.94f, 0.9f)), V(0.5f, 0.5f), V(420, 220), V(720, 230));
+            var chName = Txt(room, "CharacterNameText", "Odysseus", 40, TextAlignmentOptions.Center, V(0.5f, 0), V(-300, 50), V(600, 60));
+            var bubble = Place(Img(UI("SpeechBubble", room), new Color(0.95f, 0.94f, 0.9f)), V(0.5f, 0.5f), V(420, 220), V(720, 230));
+            NoRaycast(bubble);
             var dialogue = Txt(bubble, "DialogueText", "...", 30, TextAlignmentOptions.Center, V(0.5f, 0.5f), V(0, 0), V(660, 190));
             dialogue.color = DarkText;
-            var heroes = Btn(canvas, "HeroesButton", "Heroes", V(580, -120), V(300, 80));
-            var settings = Btn(canvas, "SettingsButton", "Settings", V(580, -230), V(300, 80));
-            var back = Btn(canvas, "BackButton", "Back", V(0, 0), V(200, 70), V(0, 1), V(130, -60));
-            var stats = Txt(canvas, "StatsText", "", 24, TextAlignmentOptions.Right, V(1, 0), V(-260, 110), V(460, 140));
+            var heroes = Btn(room, "HeroesButton", "Heroes", V(580, -120), V(300, 80));
+            var settings = Btn(room, "SettingsButton", "Settings", V(580, -230), V(300, 80));
+            var back = Btn(room, "BackButton", "Back", V(0, 0), V(200, 70), V(0, 1), V(130, -60));
+            var stats = Txt(room, "StatsText", "", 24, TextAlignmentOptions.Right, V(1, 0), V(-260, 110), V(460, 140));
 
-            // Hero archive panel
-            var arch = Stretch(Img(UI("HeroArchivePanel", canvas), PanelCol));
+            var arch = Stretch(Img(UI("HeroArchivePanel", room), PanelCol));
             var list = Place(UI("HeroList", arch), V(0, 0.5f), V(220, 0), V(320, 900));
             VList(list, 10);
             var art = Place(Img(UI("ArtImage", arch), Color.white), V(0.5f, 0.5f), V(-80, 0), V(520, 800));
+            NoRaycast(art);
             var aname = Txt(arch, "NameText", "Name", 48, TextAlignmentOptions.Left, V(0.5f, 0.5f), V(520, 300), V(560, 140));
             var info = Txt(arch, "InfoText", "Info", 26, TextAlignmentOptions.TopLeft, V(0.5f, 0.5f), V(520, 20), V(560, 380));
             var setLobby = Btn(arch, "SetLobbyButton", "Set as Lobby hero", V(520, -280), V(380, 80));
@@ -400,13 +396,20 @@ namespace Oddyseus.EditorTools
             Set(ha, "artImage", art.GetComponent<Image>()); Set(ha, "nameText", aname); Set(ha, "infoText", info);
             Set(ha, "setLobbyButton", setLobby); Set(ha, "closeButton", closeA);
 
-            var settingsPanel = Panel(p.Settings, canvas);
+            var settingsPanel = Panel(p.Settings, room);
+            var cr = room.gameObject.AddComponent<CharacterRoom>();
+            Set(cr, "characterImage", ch.GetComponent<Image>()); Set(cr, "characterButton", chButton);
+            Set(cr, "characterNameText", chName); Set(cr, "dialogueText", dialogue);
+            Set(cr, "heroesButton", heroes); Set(cr, "settingsButton", settings); Set(cr, "backButton", back);
+            Set(cr, "statsText", stats); Set(cr, "heroArchivePanel", ha); Set(cr, "settingsPanel", settingsPanel);
+
+            var message = Panel(p.Message, canvas);
+            var fade = Stretch(Img(UI("Fade", canvas), Color.black));
+            var fg = fade.gameObject.AddComponent<CanvasGroup>();
+            fg.alpha = 0f; fg.blocksRaycasts = false;
 
             var c = Controller<LobbyScreen>("LobbyScreen");
-            Set(c, "characterImage", ch.GetComponent<Image>()); Set(c, "characterButton", chButton);
-            Set(c, "characterNameText", chName); Set(c, "dialogueText", dialogue);
-            Set(c, "heroesButton", heroes); Set(c, "settingsButton", settings); Set(c, "backButton", back);
-            Set(c, "statsText", stats); Set(c, "heroArchivePanel", ha); Set(c, "settingsPanel", settingsPanel);
+            Set(c, "fade", fg); Set(c, "characterRoom", cr); Set(c, "messagePanel", message);
             SaveScene("Lobby");
         }
 

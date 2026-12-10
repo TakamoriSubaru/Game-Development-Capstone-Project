@@ -4,11 +4,11 @@ using UnityEngine.UI;
 
 namespace Oddyseus.UI
 {
-    // Title scene: logo and "Tap to start", then the Hub.
+    // Title scene: logo and "Tap to start", then the Lobby.
     // Put this on an empty object (e.g. "TitleScreen") and drag the buttons in.
     public class TitleScreen : MonoBehaviour
     {
-        [Tooltip("A big (even full-screen, transparent) button: clicking anywhere goes to the Hub")]
+        [Tooltip("A big (even full-screen, transparent) button: clicking anywhere goes to the Lobby")]
         [SerializeField] Button startButton;
         [Tooltip("Optional. Hidden in the Web build, where Quit does nothing")]
         [SerializeField] Button quitButton;
@@ -18,7 +18,7 @@ namespace Oddyseus.UI
             var gm = GameManager.Instance;
             gm.Audio.PlayMusic(gm.Config.titleMusic);
 
-            startButton.onClick.AddListener(() => { UIUtil.Click(); gm.LoadScene(SceneNames.Hub); });
+            startButton.onClick.AddListener(() => { UIUtil.Click(); gm.LoadScene(SceneNames.Lobby); });
             if (quitButton != null)
             {
                 quitButton.onClick.AddListener(Application.Quit);

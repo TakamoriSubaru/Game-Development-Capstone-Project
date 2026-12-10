@@ -93,24 +93,15 @@ Susun di Canvas:
 
 Lalu **Create Empty** → beri nama `TitleScreen` → Add Component **`TitleScreen`** → drag tombol-tombol dan panel ke slotnya.
 
-## 5b. Alur scene baru: Title -> Hub -> Lobby / Dungeon / Story / Exit
+## 5b. Alur scene: Title -> Lobby -> Map / Battle / Story
 
-Scene List (urutan): **Title, Hub, Lobby, Map, Battle** (nanti **Story** dari Steven dan Ben).
+Scene List (urutan): **Title, Lobby, Map, Battle** (nanti **Story** dari Steven dan Ben). Semua dibuat otomatis oleh menu **Oddyseus > Build All Scenes And Prefabs**.
 
-**Title**: cukup 1 tombol besar `StartButton` (boleh transparan, menutupi layar) + `QuitButton` *(opsional)*. Script `TitleScreen`.
-
-**Hub** (ruangan dengan 4 objek, gaya Limbus Company). Semua objek adalah **UI Image** di Canvas dengan **Raycast Target** aktif:
-- **Karakter** -> script `HubObject`, Destination = Lobby.
-- **Jendela** -> script `HubWindow`, Destination = Story. Isi: Bird (Image anak jendela), Bird Frames (2 sprite kepak sayap, opsional), Fly Target (empty RectTransform di luar jendela).
-- **Peta di meja** -> script `HubMap`, Destination = Dungeon. Isi: Circle (Image lingkaran merah, Image Type **Filled**, Fill Method **Radial 360**), Knife (Image pisau), Knife Start (empty RectTransform tempat pisau dilempar).
-- **Pintu** -> script `HubDoor`, Destination = Exit. Isi: sprite pintu tertutup di Image, Ajar Sprite, Open Sprite, Light Behind *(opsional)*.
-- **Fade**: Image hitam full-screen paling bawah di Hierarchy (paling atas di layar) + komponen **Canvas Group**.
-- **MessagePanel** (prefab).
-- Empty `HubScreen` + script `HubScreen`: drag Fade dan MessagePanel. Objek-objek hub ditemukan otomatis.
-
-**Lobby** (ruang karakter): script `LobbyScreen`. Character Image (gambar besar), Character Button (tombol transparan di atas karakter), Character Name Text, Dialogue Text, Heroes Button, Settings Button, Back Button, Stats Text *(opsional)*, panel `HeroArchivePanel` (List Parent + prefab `ArchiveHeroButton`, Art Image, Name Text, Info Text, Set Lobby Button, Close Button), SettingsPanel.
-
-Gambar karakter lobby diisi di GameConfig bagian **Lobby Art** (id hero). Musik hub/lobby: **Lobby Music**.
+**Lobby** = satu ruangan (gaya Limbus Company) berisi 4 objek:
+- **Character** (`HubObject`) -> membuka **Character Room** di scene yang sama (karakter bicara saat di-tap, tombol Heroes untuk memilih karakter lobby, Settings, Back).
+- **Window** (`HubWindow`) -> scene Story. Hover: burung muncul. Klik: burung terbang keluar.
+- **MapOnTable** (`HubMap`) -> Dungeon (scene Map). Hover: lingkaran merah tergambar. Klik: pisau menancap.
+- **Door** (`HubDoor`) -> Exit. Hover: terbuka sedikit (isi Ajar Sprite). Klik: terbuka penuh (isi Open Sprite).
 
 ## 6. Scene **Map**
 
