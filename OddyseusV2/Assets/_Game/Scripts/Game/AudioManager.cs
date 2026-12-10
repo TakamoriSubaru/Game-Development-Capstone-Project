@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Oddyseus.Game
 {
@@ -17,11 +18,30 @@ namespace Oddyseus.Game
             sfx.playOnAwake = false;
             ApplyVolumes();
             Settings.Changed += ApplyVolumes;
+
+            // Unity needs exactly one AudioListener. Scenes made without one (no camera listener)
+            // use this one; scenes that have their own keep theirs and this one switches off.
+            listener = gameObject.AddComponent<AudioListener>();
+            SceneManager.sceneLoaded += OnSceneLoaded;
+            CheckListener();
         }
+
+        AudioListener listener;
 
         void OnDestroy()
         {
             Settings.Changed -= ApplyVolumes;
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+        }
+
+        void OnSceneLoaded(Scene scene, LoadSceneMode mode) { CheckListener(); }
+
+        void CheckListener()
+        {
+            int others = 0;
+            foreach (var l in FindObjectsByType<AudioListener>(FindObjectsSortMode.None))
+                if (l != listener && l.enabled) others++;
+            listener.enabled = others == 0;
         }
 
         void ApplyVolumes()
