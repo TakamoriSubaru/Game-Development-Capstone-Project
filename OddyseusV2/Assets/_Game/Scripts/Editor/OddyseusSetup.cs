@@ -14,12 +14,12 @@ using Object = UnityEngine.Object;
 
 namespace Oddyseus.EditorTools
 {
-    // ONE CLICK SETUP.  Menu: Oddyseus > Build All Scenes And Prefabs
-    // Builds every scene (Title, Lobby, Map, Battle) and every prefab with plain placeholder boxes,
-    // wires every script slot, and fills the Scene List. After that you only change how things LOOK:
+    // Menu: Oddyseus > Build Dungeon Scenes (Map + Battle)
+    // Builds Map, Battle and every prefab with plain placeholder boxes, wires every script slot,
+    // and fills the Scene List. Title and Lobby stay yours. After that you only change how things LOOK:
     // swap sprites, colors, fonts, sizes and positions. Do not rename objects that scripts point to;
     // moving and restyling them is always safe.
-    // Running it again OVERWRITES the 4 scenes and the prefabs in _Game/Prefabs (it asks first).
+    // Running it again OVERWRITES Map, Battle and the prefabs in _Game/Prefabs (it asks first).
     public static class OddyseusSetup
     {
         const string Root = "Assets/_Game";
@@ -38,44 +38,62 @@ namespace Oddyseus.EditorTools
 
         static Sprite uiSprite, knob, background;
 
-        [MenuItem("Oddyseus/Build All Scenes And Prefabs")]
-        public static void BuildAll()
+        // Main tool: the Dungeon mode (Map + Battle) and every prefab. Title and Lobby are NOT touched:
+        // you design those screens yourself.
+        [MenuItem("Oddyseus/Build Dungeon Scenes (Map + Battle)")]
+        public static void BuildDungeon()
         {
             if (!EditorUtility.DisplayDialog("Oddyseus setup",
-                "This builds the scenes Title, Lobby, Map and Battle and the prefabs in _Game/Prefabs.\n\n" +
-                "Existing files with those names are OVERWRITTEN. Continue?", "Build", "Cancel")) return;
+                "This builds the scenes Map and Battle and the prefabs in _Game/Prefabs.\n" +
+                "Title and Lobby are NOT touched.\n\nExisting Map, Battle and prefabs are OVERWRITTEN. Continue?", "Build", "Cancel")) return;
+            if (!Prepare()) return;
+            var p = BuildPrefabs();
+            BuildMap(p);
+            BuildBattle(p);
+            Finish("Map");
+        }
 
-            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        // Optional example of the Title and Lobby screens, only to look at how the scripts are connected.
+        [MenuItem("Oddyseus/Extra/Build Example Title + Lobby (overwrites them!)")]
+        public static void BuildFrontExample()
+        {
+            if (!EditorUtility.DisplayDialog("Oddyseus setup",
+                "This OVERWRITES your Title and Lobby scenes with a plain example. Continue?", "Overwrite", "Cancel")) return;
+            if (!Prepare()) return;
+            var p = BuildPrefabs();
+            BuildTitle();
+            BuildLobby(p);
+            Finish("Title");
+        }
 
+        static bool Prepare()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return false;
             uiSprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
             knob = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
             background = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Background.psd");
-
             Directory.CreateDirectory(ScenesDir);
             Directory.CreateDirectory(PrefabsDir);
             AssetDatabase.Refresh();
-
             SetupGameConfig();
-
             // prefabs are built inside an empty temporary scene
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var p = BuildPrefabs();
+            return true;
+        }
 
-            BuildTitle();
-            BuildLobby(p);
-            BuildMap(p);
-            BuildBattle(p);
-
+        // Scene List = whichever of these scenes exist, in this order.
+        static void Finish(string openScene)
+        {
             var list = new System.Collections.Generic.List<EditorBuildSettingsScene>();
-            foreach (var n in new[] { "Title", "Lobby", "Map", "Battle" })
-                list.Add(new EditorBuildSettingsScene(ScenesDir + "/" + n + ".unity", true));
-            string story = ScenesDir + "/Story.unity";
-            if (File.Exists(story)) list.Add(new EditorBuildSettingsScene(story, true));
+            foreach (var n in new[] { "Title", "Lobby", "Map", "Battle", "Story" })
+            {
+                string path = ScenesDir + "/" + n + ".unity";
+                if (File.Exists(path)) list.Add(new EditorBuildSettingsScene(path, true));
+            }
             EditorBuildSettings.scenes = list.ToArray();
-
             AssetDatabase.SaveAssets();
-            EditorSceneManager.OpenScene(ScenesDir + "/Title.unity");
-            EditorUtility.DisplayDialog("Oddyseus setup", "Done! Open the Title scene and press Play.", "OK");
+            EditorSceneManager.OpenScene(ScenesDir + "/" + openScene + ".unity");
+            EditorUtility.DisplayDialog("Oddyseus setup", "Done!", "OK");
         }
 
         // ---------------------------------------------------------------- GameConfig

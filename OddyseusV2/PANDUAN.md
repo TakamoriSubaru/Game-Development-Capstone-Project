@@ -19,9 +19,11 @@ Tidak ada script yang perlu ditaruh di scene selain yang disebut di bawah. `Game
 
 ---
 
-## 0b. Cara tercepat: setup otomatis (disarankan)
+## 0b. Setup otomatis untuk Dungeon
 
-Menu **Oddyseus > Build All Scenes And Prefabs** membuat semua scene (Title, Hub, Lobby, Map, Battle), semua prefab di `_Game/Prefabs`, menghubungkan semua slot script, dan mengisi Scene List. Semua tampilan masih kotak polos; setelah itu kamu tinggal mengatur tampilan: ganti sprite, warna, font, ukuran dan posisi. **Jangan rename object** yang dipakai script; memindah dan mengganti tampilan selalu aman. Menjalankan menu ini lagi akan **menimpa** scene dan prefab tersebut.
+Menu **Oddyseus > Build Dungeon Scenes (Map + Battle)** membuat scene Map dan Battle beserta semua prefab di `_Game/Prefabs`, menghubungkan semua slot script, dan mengisi Scene List. **Title dan Lobby tidak disentuh**: dua layar itu kamu desain sendiri (lihat bagian 5b). Tampilan Map/Battle masih kotak polos; ganti sprite, warna, font, ukuran dan posisi sesukamu, tapi **jangan rename object** yang dipakai script. Menjalankan menu ini lagi akan menimpa Map, Battle dan prefab.
+
+Menu **Oddyseus > Extra > Build Example Title + Lobby** hanya contoh untuk dilihat cara script disambungkan, dan **menimpa** Title dan Lobby kamu.
 
 ## 1. Buat project baru
 
