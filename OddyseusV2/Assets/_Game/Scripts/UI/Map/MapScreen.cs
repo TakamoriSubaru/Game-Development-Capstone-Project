@@ -41,7 +41,7 @@ namespace Oddyseus.UI
 
             if (crewButton != null) crewButton.onClick.AddListener(() => { UIUtil.Click(); crewPanel.Show(run, Save); });
             if (settingsButton != null) settingsButton.onClick.AddListener(() => { UIUtil.Click(); settingsPanel.Open(); });
-            if (menuButton != null) menuButton.onClick.AddListener(() => { UIUtil.Click(); Save(); gm.LoadScene(SceneNames.Lobby); });
+            if (menuButton != null) menuButton.onClick.AddListener(() => { UIUtil.Click(); Save(); gm.GoTo(SceneNames.DungeonHub); });
 
             Refresh();
         }
@@ -62,7 +62,7 @@ namespace Oddyseus.UI
                 runEndPanel.Show(run, () =>
                 {
                     GameManager.Instance.EndRun();
-                    GameManager.Instance.LoadScene(SceneNames.Lobby);
+                    GameManager.Instance.GoTo(SceneNames.DungeonHub);
                 });
                 return;
             }

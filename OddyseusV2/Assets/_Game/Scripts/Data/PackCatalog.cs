@@ -50,6 +50,27 @@ namespace Oddyseus.Data
             P(20, 4, "Ithaca Hall", BattleEnv.Cave, "Antinous", "Siege", 0.2f, "Take back the palace from the suitors."),
         };
 
+        // Floor names from the Dungeon Mode document.
+        public static readonly string[] FloorNames = { "Initial Voyage", "Cursed Island", "Edge of the World", "The Journey Home" };
+
+        public static string FloorName(int floor)
+        {
+            return floor >= 1 && floor <= FloorNames.Length ? FloorNames[floor - 1] : "Floor " + floor;
+        }
+
+        public static string EnvName(BattleEnv env)
+        {
+            switch (env)
+            {
+                case BattleEnv.OpenSea: return "Open Sea";
+                case BattleEnv.CoastalRaid: return "Coastal Raid";
+                case BattleEnv.Cave: return "Cave";
+                case BattleEnv.Underworld: return "Underworld";
+                case BattleEnv.OpenWilds: return "Open Wilds";
+                default: return "God Realm";
+            }
+        }
+
         public static PackDef Get(int id)
         {
             for (int i = 0; i < All.Length; i++) if (All[i].Id == id) return All[i];

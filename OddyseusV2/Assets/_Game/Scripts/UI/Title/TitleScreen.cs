@@ -18,7 +18,7 @@ namespace Oddyseus.UI
             var gm = GameManager.Instance;
             gm.Audio.PlayMusic(gm.Config.titleMusic);
 
-            startButton.onClick.AddListener(() => { UIUtil.Click(); gm.LoadScene(SceneNames.Lobby); });
+            startButton.onClick.AddListener(() => { UIUtil.Click(); gm.GoTo(SceneNames.Lobby); });
             if (quitButton != null)
             {
                 quitButton.onClick.AddListener(Application.Quit);

@@ -3,12 +3,10 @@ using UnityEngine;
 
 namespace Oddyseus.Game
 {
-    // Saves the run as JSON in PlayerPrefs. PlayerPrefs also works in the Web (itch.io) build.
+    // Saves the run and the permanent progress as JSON in PlayerPrefs. PlayerPrefs also works in the Web (itch.io) build.
     public static class SaveSystem
     {
         const string KeyRun = "Oddyseus.Run";
-        const string KeyRunsWon = "Oddyseus.RunsWon";
-        const string KeyBestFloor = "Oddyseus.BestFloor";
 
         public static bool HasSave { get { return PlayerPrefs.HasKey(KeyRun); } }
 
@@ -16,8 +14,8 @@ namespace Oddyseus.Game
         {
             if (run == null) return;
             PlayerPrefs.SetString(KeyRun, JsonUtility.ToJson(run));
-            if (run.Floor > BestFloor) PlayerPrefs.SetInt(KeyBestFloor, run.Floor);
-            PlayerPrefs.Save();
+            Meta.Absorb(run);
+            SaveMeta();
         }
 
         public static Run Load()
@@ -42,37 +40,72 @@ namespace Oddyseus.Game
             PlayerPrefs.Save();
         }
 
-        public static void RecordWin()
+        // ---------- progress that stays between runs (achievements, discoveries, unlocks)
+
+        const string KeyMeta = "Oddyseus.Meta";
+        static MetaProgress meta;
+
+        public static MetaProgress Meta
         {
-            PlayerPrefs.SetInt(KeyRunsWon, RunsWon + 1);
+            get
+            {
+                if (meta != null) return meta;
+                if (PlayerPrefs.HasKey(KeyMeta))
+                {
+                    try { meta = JsonUtility.FromJson<MetaProgress>(PlayerPrefs.GetString(KeyMeta)); }
+                    catch (System.Exception e) { Debug.LogWarning("Oddyseus: progress could not be read. " + e.Message); }
+                }
+                if (meta == null)
+                {
+                    meta = new MetaProgress();
+                    // keep records from the older save format
+                    meta.RunsWon = PlayerPrefs.GetInt("Oddyseus.RunsWon", 0);
+                    meta.BestFloor = PlayerPrefs.GetInt("Oddyseus.BestFloor", 0);
+                    foreach (var id in PlayerPrefs.GetString("Oddyseus.EndingsFound", "").Split(','))
+                        if (id.Length > 0) meta.Endings.Add(id);
+                }
+                return meta;
+            }
+        }
+
+        public static void SaveMeta()
+        {
+            PlayerPrefs.SetString(KeyMeta, JsonUtility.ToJson(Meta));
             PlayerPrefs.Save();
         }
 
-        public static int RunsWon { get { return PlayerPrefs.GetInt(KeyRunsWon, 0); } }
+        // Story mode (Steven & Ben): call this when the player clears a chapter.
+        //   Oddyseus.Game.SaveSystem.CompleteChapter(1);
+        public static void CompleteChapter(int chapter)
+        {
+            Meta.CompleteChapter(chapter);
+            SaveMeta();
+        }
 
-        // Which hero stands in the Lobby (hero id).
+        // Testing only: wipes achievements, discoveries and unlocks.
+        public static void ResetMeta()
+        {
+            meta = new MetaProgress();
+            SaveMeta();
+        }
+
+        public static int RunsWon { get { return Meta.RunsWon; } }
+        public static int BestFloor { get { return Meta.BestFloor; } }
+
+        // Which hero stands in the Lobby (hero id). Falls back to Odysseus if that hero is locked.
         public static string LobbyHero
         {
-            get { return PlayerPrefs.GetString("Oddyseus.LobbyHero", "odysseus"); }
+            get
+            {
+                string id = PlayerPrefs.GetString("Oddyseus.LobbyHero", "odysseus");
+                return Meta.HasHero(id) ? id : "odysseus";
+            }
             set { PlayerPrefs.SetString("Oddyseus.LobbyHero", value); PlayerPrefs.Save(); }
         }
 
-        // ---------- endings collected ----------
+        // ---------- endings collected
 
-        const string KeyEndings = "Oddyseus.EndingsFound";
-
-        public static bool HasEnding(string id)
-        {
-            return ("," + PlayerPrefs.GetString(KeyEndings, "") + ",").Contains("," + id + ",");
-        }
-
-        public static void RecordEnding(string id)
-        {
-            if (string.IsNullOrEmpty(id) || id == "lost" || HasEnding(id)) return;
-            string cur = PlayerPrefs.GetString(KeyEndings, "");
-            PlayerPrefs.SetString(KeyEndings, cur.Length == 0 ? id : cur + "," + id);
-            PlayerPrefs.Save();
-        }
+        public static bool HasEnding(string id) { return Meta.Endings.Contains(id); }
 
         public static int EndingsFound
         {
@@ -83,6 +116,5 @@ namespace Oddyseus.Game
                 return n;
             }
         }
-        public static int BestFloor { get { return PlayerPrefs.GetInt(KeyBestFloor, 0); } }
     }
 }

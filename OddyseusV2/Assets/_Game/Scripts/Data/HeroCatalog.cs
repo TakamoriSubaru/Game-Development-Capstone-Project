@@ -3,7 +3,7 @@ using Oddyseus.Core;
 
 namespace Oddyseus.Data
 {
-    // The 8 heroes from GDD 5.1. Each has 8 skills; the first 4 are equipped at the start of a run.
+    // The 8 heroes from GDD 5.3, plus the secret hero Nobody. Each has 8 skills; the first 4 are equipped at the start of a run.
     // Skill numbers are first guesses for playtesting. Ids are used by the art (GameConfig) and the endings.
     public static class HeroCatalog
     {
@@ -102,6 +102,19 @@ namespace Oddyseus.Data
               Skill.Fx("Rout", "Sows fear among the enemy.", AllE, StatusType.AtkDown, 2, 0.15f),
               Skill.Fx("Ward", "Shields a friend from harm.", Ally, StatusType.DefUp, 2, 0.3f),
               Skill.Dmg("Swift Strike", "Fast hit on one enemy.", One, 0.9f)),
+
+            // Secret hero: unlocked by pressing the 4 Lobby trinkets in story order (UnlockCatalog).
+            // Draft skills for the designers to rework.
+            H("nobody", "Nobody", "The Man Without a Name", Role.DPS, 120, 25, 16, 4, 7,
+              "A masked figure who answers to no name. He knows the crew far too well.",
+              Skill.Dmg("No One's Blade", "Strike one enemy from nowhere.", One, 1.1f),
+              Skill.DmgFx("Blinding Stake", "Aims for the eye. They hit wild after.", One, 0.9f, StatusType.AtkDown, 2, 0.3f),
+              Skill.Fx("Nameless", "Hard to hit what has no name.", Self, StatusType.Guard, 2, 0.5f),
+              Skill.Fx("Wine of Maron", "A strong wine leaves the enemy careless.", AllE, StatusType.DefDown, 2, 0.25f),
+              Skill.DmgFx("Hidden Edge", "A cut that keeps bleeding.", One, 1.0f, StatusType.Bleed, 3, 0.05f),
+              Skill.Fx("Under the Ram", "Slips out of sight and waits.", Self, StatusType.DefUp, 3, 0.4f),
+              Skill.Fx("Cry to No One", "The enemy calls for help that never comes.", AllE, StatusType.AtkDown, 2, 0.2f),
+              Skill.Dmg("Taunt the Giant", "Hits every enemy at once.", AllE, 0.6f)),
         };
 
         static UnitData H(string id, string name, string title, Role role, int hp, int atk, int def, int spdMin, int spdMax,

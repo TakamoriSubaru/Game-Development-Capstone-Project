@@ -41,81 +41,90 @@ public static class Simulator
         return best;
     }
 
+    static int battles, wins, nodes, longBattles;
+
+    // Plays one run to the end with the bot. afterStep runs after every battle and node (like a save).
+    public static void PlayRun(Run run, Random bot, Action afterStep)
+    {
+        int guard = 0;
+        while (run.Status == RunStatus.Active && guard++ < 500)
+        {
+            if (run.NeedsPackChoice) { run.ChoosePack(run.PackOffer[bot.Next(run.PackOffer.Count)]); continue; }
+
+            if (run.PendingBattle)
+            {
+                var enc = run.PlanEncounter();
+                List<string> notes;
+                var b = run.StartBattle(run.DefaultParty(), enc, out notes);
+                b.Begin();
+                int turns = 0;
+                while (b.Outcome == BattleOutcome.Ongoing && turns++ < 400)
+                {
+                    var u = b.NextActor();
+                    if (u == null) break;
+                    if (u.IsEnemy) { b.PerformEnemyTurn(); continue; }
+                    if (run.Blessings.Count > 0 && bot.Next(6) == 0)
+                    {
+                        var bl = ItemCatalog.GetBlessing(run.Blessings[0]);
+                        if (!b.UsedBlessings.Contains(bl.Id))
+                        {
+                            b.UseBlessing(bl, b.BlessingNeedsTarget(bl) ? u : null);
+                            continue;
+                        }
+                    }
+                    Unit t;
+                    var s = Pick(b, u, bot, out t);
+                    b.UseSkill(s, t);
+                }
+                if (turns >= 400) longBattles++;
+                battles++;
+                var rep = run.FinishBattle(b, enc);
+                if (rep.Victory) wins++;
+                if (afterStep != null) afterStep();
+                continue;
+            }
+
+            var reach = run.Reachable();
+            if (reach.Count == 0) throw new Exception("Stuck: no reachable node. Floor " + run.Floor + " node " + run.CurrentNode);
+            var node = run.Enter(reach[bot.Next(reach.Count)]);
+            nodes++;
+            if (afterStep != null) afterStep();
+            switch (node.Type)
+            {
+                case NodeType.Event:
+                case NodeType.Resource:
+                    var ev = run.CurrentEvent();
+                    run.ChooseEvent(bot.Next(ev.Choices.Count));
+                    break;
+                case NodeType.RestStop:
+                    bool hurt = false;
+                    for (int i = 0; i < run.Heroes.Count; i++) if (run.Heroes[i].Alive && run.Heroes[i].Hp < run.HeroMaxHp(i) * 0.6f) hurt = true;
+                    if (hurt) run.Rest();
+                    else
+                    {
+                        var stock = run.ShopStock();
+                        string msg;
+                        for (int i = 0; i < stock.Count; i++) if (stock[i].Price <= run.Gold) run.Buy(i, out msg);
+                        run.LeaveShop();
+                    }
+                    break;
+            }
+        }
+        if (guard >= 500) throw new Exception("Run did not finish: seed " + run.Seed);
+    }
+
     public static int Main(string[] args)
     {
         int runs = args.Length > 0 ? int.Parse(args[0]) : 300;
         var endings = new Dictionary<string, int>();
         var floors = new int[Balance.Floors + 2];
-        int battles = 0, wins = 0, nodes = 0, longBattles = 0;
         var bot = new Random(12345);
 
         for (int r = 0; r < runs; r++)
         {
             var run = Run.Create(1000 + r);
-            int guard = 0;
-            while (run.Status == RunStatus.Active && guard++ < 500)
-            {
-                if (run.NeedsPackChoice) { run.ChoosePack(run.PackOffer[bot.Next(run.PackOffer.Count)]); continue; }
-
-                if (run.PendingBattle)
-                {
-                    var enc = run.PlanEncounter();
-                    List<string> notes;
-                    var b = run.StartBattle(run.DefaultParty(), enc, out notes);
-                    b.Begin();
-                    int turns = 0;
-                    while (b.Outcome == BattleOutcome.Ongoing && turns++ < 400)
-                    {
-                        var u = b.NextActor();
-                        if (u == null) break;
-                        if (u.IsEnemy) { b.PerformEnemyTurn(); continue; }
-                        if (run.Blessings.Count > 0 && bot.Next(6) == 0)
-                        {
-                            var bl = ItemCatalog.GetBlessing(run.Blessings[0]);
-                            if (!b.UsedBlessings.Contains(bl.Id))
-                            {
-                                b.UseBlessing(bl, b.BlessingNeedsTarget(bl) ? u : null);
-                                continue;
-                            }
-                        }
-                        Unit t;
-                        var s = Pick(b, u, bot, out t);
-                        b.UseSkill(s, t);
-                    }
-                    if (turns >= 400) longBattles++;
-                    battles++;
-                    var rep = run.FinishBattle(b, enc);
-                    if (rep.Victory) wins++;
-                    continue;
-                }
-
-                var reach = run.Reachable();
-                if (reach.Count == 0) throw new Exception("Stuck: no reachable node. Floor " + run.Floor + " node " + run.CurrentNode);
-                var node = run.Enter(reach[bot.Next(reach.Count)]);
-                nodes++;
-                switch (node.Type)
-                {
-                    case NodeType.Event:
-                    case NodeType.Resource:
-                        var ev = run.CurrentEvent();
-                        run.ChooseEvent(bot.Next(ev.Choices.Count));
-                        break;
-                    case NodeType.RestStop:
-                        bool hurt = false;
-                        for (int i = 0; i < run.Heroes.Count; i++) if (run.Heroes[i].Alive && run.Heroes[i].Hp < run.HeroMaxHp(i) * 0.6f) hurt = true;
-                        if (hurt) run.Rest();
-                        else
-                        {
-                            var stock = run.ShopStock();
-                            string msg;
-                            for (int i = 0; i < stock.Count; i++) if (stock[i].Price <= run.Gold) run.Buy(i, out msg);
-                            run.LeaveShop();
-                        }
-                        break;
-                }
-            }
-            if (guard >= 500) throw new Exception("Run did not finish: " + r);
-            string key = run.EndingId == "lost" ? "lost: " + run.Notice : run.EndingId;
+            PlayRun(run, bot, null);
+                        string key = run.EndingId == "lost" ? "lost: " + run.Notice : run.EndingId;
             endings[key] = endings.ContainsKey(key) ? endings[key] + 1 : 1;
             floors[run.Floor]++;
         }

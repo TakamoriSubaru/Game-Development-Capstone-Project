@@ -43,13 +43,18 @@ namespace Oddyseus.Core
         public List<string> Blessings = new List<string>();
         public List<int> SoldShopSlots = new List<int>();
 
+        // what this run has met, copied into MetaProgress (Armory / Maps discovery)
+        public List<string> SeenEnemies = new List<string>();
+        public List<string> SeenBlessings = new List<string>();
+
         public RunStatus Status = RunStatus.Active;
         public string EndingId = "";
         public string Notice = "";                             // message the Map screen shows once
 
         // ---------- setup ----------
 
-        public static Run Create(int seed)
+        // heroIds = the heroes the player has unlocked (null = every hero, used by the simulator).
+        public static Run Create(int seed, IList<string> heroIds = null)
         {
             var r = new Run { Seed = seed };
             r.Men = r.StartMen = Balance.StartMen;
@@ -57,6 +62,7 @@ namespace Oddyseus.Core
             r.Gold = Balance.StartGold;
             foreach (var d in HeroCatalog.All)
             {
+                if (heroIds != null && !heroIds.Contains(d.Id)) continue;
                 var h = new HeroState { Id = d.Id, Hp = d.MaxHp, Stamina = Balance.MaxStamina };
                 for (int i = 0; i < Math.Min(Balance.LoadoutSize, d.Skills.Count); i++) h.Loadout.Add(i);
                 r.Heroes.Add(h);

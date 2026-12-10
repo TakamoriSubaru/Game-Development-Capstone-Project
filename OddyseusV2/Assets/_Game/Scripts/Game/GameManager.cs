@@ -19,6 +19,7 @@ namespace Oddyseus.Game
                     var go = new GameObject("GameManager");
                     instance = go.AddComponent<GameManager>();
                     instance.Audio = go.AddComponent<AudioManager>();
+                    instance.Transition = go.AddComponent<ScreenTransition>();
                     DontDestroyOnLoad(go);
                 }
                 return instance;
@@ -26,6 +27,7 @@ namespace Oddyseus.Game
         }
 
         public AudioManager Audio { get; private set; }
+        public ScreenTransition Transition { get; private set; }
         public GameConfig Config { get { return GameConfig.Instance; } }
         public Run Run { get; private set; }
 
@@ -44,7 +46,8 @@ namespace Oddyseus.Game
 
         public void NewRun()
         {
-            Run = Run.Create(Random.Range(1, int.MaxValue));
+            Run = Run.Create(Random.Range(1, int.MaxValue), SaveSystem.Meta.UnlockedHeroes());
+            SaveSystem.Meta.RunStarted();
             Save();
         }
 
@@ -62,18 +65,25 @@ namespace Oddyseus.Game
         // Called when the player leaves the end screen.
         public void EndRun()
         {
-            if (Run != null && Run.Status == RunStatus.Won)
+            if (Run != null)
             {
-                SaveSystem.RecordWin();
-                SaveSystem.RecordEnding(Run.EndingId);
+                SaveSystem.Meta.RunEnded(Run);
+                SaveSystem.SaveMeta();
             }
             Run = null;
             SaveSystem.Delete();
         }
 
+        // Instant scene change (Map <-> Battle).
         public void LoadScene(string scene)
         {
             SceneManager.LoadScene(scene);
+        }
+
+        // Scene change with the petal transition (Title, Lobby, Dungeon Hub, Story).
+        public void GoTo(string scene)
+        {
+            Transition.Play(() => SceneManager.LoadScene(scene), true);
         }
 
         public void PlayClick() { Audio.PlaySfx(Config.clickSfx); }

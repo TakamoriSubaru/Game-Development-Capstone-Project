@@ -5,9 +5,10 @@ using UnityEngine.UI;
 
 namespace Oddyseus.UI
 {
-    public enum HubDestination { Lobby, Dungeon, Story, Exit }
+    // Table = walk to the map table (Story / Dungeon choice). Dungeon / Story = the icons on the table. Exit = back to Title.
+    public enum HubDestination { Table, Dungeon, Story, Exit }
 
-    // One clickable object in the Hub room. Put it on a UI Image (Raycast Target ON).
+    // One clickable object in the Lobby (room or map table). Put it on a UI Image (Raycast Target ON).
     // On its own it does a small "lift" on hover. HubWindow, HubMap and HubDoor add their own animations.
     public class HubObject : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
     {
@@ -18,6 +19,8 @@ namespace Oddyseus.UI
         [SerializeField] protected Sprite hoverSprite;
         [Tooltip("How much it grows on hover (1 = not at all)")]
         [SerializeField] protected float hoverScale = 1.03f;
+        [Tooltip("Optional: shown only while the mouse is over it (a glow, a label like \"STORY\"...)")]
+        [SerializeField] protected GameObject showOnHover;
 
         public HubDestination Destination { get { return destination; } }
         public bool Hovered { get; private set; }
@@ -32,6 +35,7 @@ namespace Oddyseus.UI
             if (image == null) image = GetComponent<Image>();
             if (image != null) normalSprite = image.sprite;
             baseScale = transform.localScale;
+            if (showOnHover != null) showOnHover.SetActive(false);
         }
 
         public void OnPointerEnter(PointerEventData e)
@@ -40,6 +44,7 @@ namespace Oddyseus.UI
             Hovered = true;
             transform.localScale = baseScale * hoverScale;
             if (hoverSprite != null && image != null) image.sprite = hoverSprite;
+            if (showOnHover != null) showOnHover.SetActive(true);
             OnHover();
         }
 
@@ -49,6 +54,7 @@ namespace Oddyseus.UI
             Hovered = false;
             transform.localScale = baseScale;
             if (image != null && normalSprite != null) image.sprite = normalSprite;
+            if (showOnHover != null) showOnHover.SetActive(false);
             OnUnhover();
         }
 
@@ -61,12 +67,13 @@ namespace Oddyseus.UI
         // Called by LobbyScreen: blocks hover changes on every object while an animation plays.
         public void SetLocked(bool on) { locked = on; }
 
-        // Back to the normal look (after coming back from the Character Room).
-        public void ResetLook()
+        // Back to the normal look (after the screen changed).
+        public virtual void ResetLook()
         {
             Hovered = false;
             transform.localScale = baseScale;
             if (image != null && normalSprite != null) image.sprite = normalSprite;
+            if (showOnHover != null) showOnHover.SetActive(false);
             OnUnhover();
         }
 

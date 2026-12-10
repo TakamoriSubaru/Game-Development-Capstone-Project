@@ -42,9 +42,17 @@ namespace Oddyseus.Game
         [Header("Item icons: equipment ids and blessing ids (apollo, zeus...)")]
         public List<SpriteEntry> itemIcons = new List<SpriteEntry>();
 
+        [Header("Trinkets in the Lobby: 1..4 (Story chapter). Optional, the trinket objects can hold their own sprite")]
+        public List<SpriteEntry> trinkets = new List<SpriteEntry>();
+
+        [Header("Transition: petal / laurel leaf sprites (empty = simple petals drawn by code)")]
+        public List<Sprite> transitionPetals = new List<Sprite>();
+        public AudioClip transitionSfx;
+
         [Header("Music")]
         public AudioClip titleMusic;
         public AudioClip lobbyMusic;
+        public AudioClip dungeonHubMusic;
         public AudioClip mapMusic;
         public AudioClip battleMusic;
         public AudioClip bossMusic;
@@ -57,8 +65,17 @@ namespace Oddyseus.Game
         public AudioClip victorySfx;
         public AudioClip defeatSfx;
 
-        public Sprite Portrait(string id) { return Find(portraits, id, defaultPortrait); }
-        public Sprite LobbyArt(string id) { return Find(lobbyArt, id, Portrait(id)); }
+        // Skins: a skin is just another id in the same list, e.g. "odysseus_beggar".
+        // If the hero wears a skin that has art, that art is used.
+        public Sprite Portrait(string id) { return Find(portraits, Skinned(portraits, id), defaultPortrait); }
+        public Sprite LobbyArt(string id) { return Find(lobbyArt, Skinned(lobbyArt, id), Portrait(id)); }
+        public Sprite Trinket(int chapter) { return Find(trinkets, chapter.ToString(), null); }
+
+        static string Skinned(List<SpriteEntry> list, string id)
+        {
+            string skin = SaveSystem.Meta.SkinOf(id);
+            return skin.Length > 0 && Find(list, skin, null) != null ? skin : id;
+        }
         public Sprite NodeIcon(string id) { return Find(nodeIcons, id, defaultIcon); }
         public Sprite Background(string id) { return Find(backgrounds, id, defaultBackground); }
         public Sprite PackArt(int packId) { return Find(packArt, packId.ToString(), defaultIcon); }

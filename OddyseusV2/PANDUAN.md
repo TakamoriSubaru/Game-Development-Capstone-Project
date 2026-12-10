@@ -95,15 +95,37 @@ Susun di Canvas:
 
 Lalu **Create Empty** → beri nama `TitleScreen` → Add Component **`TitleScreen`** → drag tombol-tombol dan panel ke slotnya.
 
-## 5b. Alur scene: Title -> Lobby -> Map / Battle / Story
+## 5b. Alur scene: Title -> Lobby -> DungeonHub -> Map / Battle (atau Story)
 
-Scene List (urutan): **Title, Lobby, Map, Battle** (nanti **Story** dari Steven dan Ben). Semua dibuat otomatis oleh menu **Oddyseus > Build All Scenes And Prefabs**.
+Scene List (urutan): **Title, Lobby, DungeonHub, Map, Battle** (nanti **Story** dari Steven dan Ben).
+Menu **Oddyseus > Build Dungeon Scenes** mengisi Scene List sendiri dari scene yang ada.
+Pindah layar memakai transisi kelopak bunga dan daun laurel. Transisi ini dibuat otomatis oleh code, jadi tidak perlu dipasang di scene.
+Sprite kelopak dari Niksen dimasukkan ke **GameConfig > Transition Petals**.
 
-**Lobby** = satu ruangan (gaya Limbus Company) berisi 4 objek:
-- **Character** (`HubObject`) -> membuka **Character Room** di scene yang sama (karakter bicara saat di-tap, tombol Heroes untuk memilih karakter lobby, Settings, Back).
-- **Window** (`HubWindow`) -> scene Story. Hover: burung muncul. Klik: burung terbang keluar.
-- **MapOnTable** (`HubMap`) -> Dungeon (scene Map). Hover: lingkaran merah tergambar. Klik: pisau menancap.
-- **Door** (`HubDoor`) -> Exit. Hover: terbuka sedikit (isi Ajar Sprite). Klik: terbuka penuh (isi Open Sprite).
+**Lobby** (`LobbyScreen`) berisi dua view di dalam satu Canvas:
+- **HubView** (ruangan):
+  - Karakter berdiri dan bicara saat di-tap. Pasang Button pada Image karakter.
+  - **Trinket emas** (`TrinketObject`, chapter 1–4) baru muncul dan berkilau setelah chapter Story-nya selesai.
+  - Tombol **Almanac** (`HeroArchivePanel`: semua hero, yang belum ditemui berupa siluet, pilih skin) dan **Settings**.
+  - Objek `HubObject` dengan Destination **Table** = karakter berjalan ke meja peta.
+  - Objek `HubObject` (atau `HubDoor`) dengan Destination **Exit** = kembali ke Title.
+- **TableView** (meja peta dari atas): dua `HubObject`, yaitu **Story** dan **Dungeon**. Isi slot **Show On Hover** dengan objek label/glow yang muncul saat hover. Tombol Back = kembali ke ruangan.
+- Rahasia: tekan 4 trinket sesuai urutan cerita (1, 2, 3, 4) untuk membuka hero **Nobody**.
+
+**DungeonHub** (`DungeonHubScreen`, gaya Mirror Dungeon Limbus):
+- Kiri: tombol **Achievements**, **Armory**, **Maps**.
+- Tengah: art perjalanan.
+- Kanan: title pemain, status, rekor, tombol **Set Sail / Continue**, dan **Abandon**.
+- Kiri atas: **Back** ke meja peta di Lobby.
+- Layar Armory dan Maps menampilkan yang belum ditemukan sebagai siluet hitam dengan nama "???".
+
+Contoh jadi (kotak polos, semua slot sudah terisi) bisa dibuat dengan menu **Oddyseus > Extra > Build Example Lobby** atau **Build Example Dungeon Hub**. Menu ini MENIMPA scene tersebut.
+
+Menu untuk tes:
+- **Oddyseus > Extra > Test: Clear Story Chapters 1-4** memunculkan 4 trinket.
+- **Oddyseus > Extra > Reset Progress** menghapus achievement, penemuan dan unlock.
+
+Untuk tim Story: panggil `Oddyseus.Game.SaveSystem.CompleteChapter(n);` saat chapter n selesai.
 
 ## 6. Scene **Map**
 

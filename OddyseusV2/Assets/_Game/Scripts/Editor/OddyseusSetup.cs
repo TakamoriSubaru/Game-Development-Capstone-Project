@@ -38,14 +38,14 @@ namespace Oddyseus.EditorTools
 
         static Sprite uiSprite, knob, background;
 
-        // Main tool: the Dungeon mode (Map + Battle) and every prefab. Title and Lobby are NOT touched:
-        // you design those screens yourself.
+        // Main tool: the Dungeon run scenes (Map + Battle) and every prefab. Title, Lobby and DungeonHub are NOT touched:
+        // you design those screens yourself (examples: Oddyseus > Extra).
         [MenuItem("Oddyseus/Build Dungeon Scenes (Map + Battle)")]
         public static void BuildDungeon()
         {
             if (!EditorUtility.DisplayDialog("Oddyseus setup",
                 "This builds the scenes Map and Battle and the prefabs in _Game/Prefabs.\n" +
-                "Title and Lobby are NOT touched.\n\nExisting Map, Battle and prefabs are OVERWRITTEN. Continue?", "Build", "Cancel")) return;
+                "Title, Lobby and DungeonHub are NOT touched.\n\nExisting Map, Battle and prefabs are OVERWRITTEN. Continue?", "Build", "Cancel")) return;
             if (!Prepare()) return;
             var p = BuildPrefabs();
             BuildMap(p);
@@ -53,17 +53,44 @@ namespace Oddyseus.EditorTools
             Finish("Map");
         }
 
-        // Optional example of the Title and Lobby screens, only to look at how the scripts are connected.
-        [MenuItem("Oddyseus/Extra/Build Example Title + Lobby (overwrites them!)")]
-        public static void BuildFrontExample()
+        // Optional examples of the Lobby and the Dungeon Hub: plain boxes with every script slot filled,
+        // to restyle or to look at how the scripts are connected. They OVERWRITE that scene.
+        [MenuItem("Oddyseus/Extra/Build Example Lobby (overwrites it!)")]
+        public static void BuildLobbyExample()
         {
             if (!EditorUtility.DisplayDialog("Oddyseus setup",
-                "This OVERWRITES your Title and Lobby scenes with a plain example. Continue?", "Overwrite", "Cancel")) return;
+                "This OVERWRITES your Lobby scene with a plain example. Continue?", "Overwrite", "Cancel")) return;
             if (!Prepare()) return;
             var p = BuildPrefabs();
-            BuildTitle();
             BuildLobby(p);
-            Finish("Title");
+            Finish("Lobby");
+        }
+
+        [MenuItem("Oddyseus/Extra/Build Example Dungeon Hub (overwrites it!)")]
+        public static void BuildDungeonHubExample()
+        {
+            if (!EditorUtility.DisplayDialog("Oddyseus setup",
+                "This OVERWRITES your DungeonHub scene with a plain example. Continue?", "Overwrite", "Cancel")) return;
+            if (!Prepare()) return;
+            var p = BuildPrefabs();
+            BuildDungeonHub(p);
+            Finish("DungeonHub");
+        }
+
+        // Testing: forget achievements, discoveries and unlocks.
+        [MenuItem("Oddyseus/Extra/Reset Progress (achievements, discoveries, unlocks)")]
+        public static void ResetProgress()
+        {
+            if (!EditorUtility.DisplayDialog("Oddyseus", "Forget all achievements, discoveries and unlocks?", "Reset", "Cancel")) return;
+            SaveSystem.ResetMeta();
+        }
+
+        // Testing: pretend Story chapters 1-4 are cleared (shows the 4 trinkets in the Lobby).
+        [MenuItem("Oddyseus/Extra/Test: Clear Story Chapters 1-4")]
+        public static void TestClearChapters()
+        {
+            for (int c = 1; c <= 4; c++) SaveSystem.CompleteChapter(c);
+            EditorUtility.DisplayDialog("Oddyseus", "Chapters 1-4 marked as cleared.", "OK");
         }
 
         static bool Prepare()
@@ -85,7 +112,7 @@ namespace Oddyseus.EditorTools
         static void Finish(string openScene)
         {
             var list = new System.Collections.Generic.List<EditorBuildSettingsScene>();
-            foreach (var n in new[] { "Title", "Lobby", "Map", "Battle", "Story" })
+            foreach (var n in new[] { "Title", "Lobby", "DungeonHub", "Map", "Battle", "Story" })
             {
                 string path = ScenesDir + "/" + n + ".unity";
                 if (File.Exists(path)) list.Add(new EditorBuildSettingsScene(path, true));
@@ -144,6 +171,9 @@ namespace Oddyseus.EditorTools
             public UnitSlot UnitSlot { get { return Load<UnitSlot>("UnitSlot"); } }
             public SkillButton SkillButton { get { return Load<SkillButton>("SkillButton"); } }
             public PackCard PackCard { get { return Load<PackCard>("PackCard"); } }
+            public CodexEntry Codex { get { return Load<CodexEntry>("CodexEntry"); } }
+            public CodexEntry CodexSmall { get { return Load<CodexEntry>("CodexEntrySmall"); } }
+            public AchievementRow AchievementRow { get { return Load<AchievementRow>("AchievementRow"); } }
         }
 
         static Prefabs BuildPrefabs()
@@ -322,113 +352,281 @@ namespace Oddyseus.EditorTools
                 Save(root, "PackCard");
             }
 
+            // CodexEntry (Armory / Maps squares) and a smaller one for enemies / boss / relic
+            foreach (var spec in new[] { new { name = "CodexEntry", size = 150f }, new { name = "CodexEntrySmall", size = 110f } })
+            {
+                var root = Place(Img(UI(spec.name, canvas), PanelCol), V(0.5f, 0.5f), V(0, 0), V(spec.size, spec.size + 34));
+                var button = root.gameObject.AddComponent<Button>();
+                var sel = Stretch(Img(UI("SelectedMark", root), new Color(Accent.r, Accent.g, Accent.b, 0.35f)));
+                var icon = Place(Img(UI("Icon", root), Color.white, knob), V(0.5f, 1), V(0, -spec.size * 0.5f), V(spec.size - 20, spec.size - 20));
+                var name = Txt(root, "NameText", "Name", spec.size > 120 ? 18 : 15, TextAlignmentOptions.Center, V(0.5f, 0), V(0, 20), V(spec.size - 6, 36));
+                NoRaycast(sel); NoRaycast(icon);
+                var c = root.gameObject.AddComponent<CodexEntry>();
+                Set(c, "button", button); Set(c, "icon", icon.GetComponent<Image>()); Set(c, "nameText", name); Set(c, "selectedMark", sel.gameObject);
+                Save(root, spec.name);
+            }
+            // AchievementRow
+            {
+                var root = Place(Img(UI("AchievementRow", canvas), PanelCol), V(0.5f, 0.5f), V(0, 0), V(1100, 110));
+                var done = Place(Img(UI("DoneMark", root), Accent, knob), V(0, 0.5f), V(55, 0), V(60, 60));
+                var name = Txt(root, "NameText", "Achievement", 28, TextAlignmentOptions.Left, V(0, 0.5f), V(420, 26), V(620, 40));
+                var goal = Txt(root, "GoalText", "Goal", 20, TextAlignmentOptions.Left, V(0, 0.5f), V(420, -18), V(620, 34));
+                var reward = Txt(root, "RewardText", "Reward", 20, TextAlignmentOptions.Right, V(1, 0.5f), V(-250, 22), V(420, 34));
+                var cover = Stretch(Img(UI("LockedCover", root), new Color(0, 0, 0, 0.45f)));
+                var use = Btn(root, "UseTitleButton", "Use title", V(0, 0), V(180, 50), V(1, 0.5f), V(-110, -25));
+                NoRaycast(done); NoRaycast(cover);
+                var c = root.gameObject.AddComponent<AchievementRow>();
+                Set(c, "nameText", name); Set(c, "goalText", goal); Set(c, "rewardText", reward);
+                Set(c, "doneMark", done.gameObject); Set(c, "lockedCover", cover.gameObject); Set(c, "useTitleButton", use);
+                Save(root, "AchievementRow");
+            }
+
             Object.DestroyImmediate(canvas.gameObject);
             return p;
         }
 
         // ---------------------------------------------------------------- scenes
 
-        static void BuildTitle()
-        {
-            var canvas = NewScene("Title");
-            Stretch(Img(UI("Background", canvas), Bg));
-            Txt(canvas, "Logo", "ODDYSEUS\n<size=50%>JOURNEY'S END</size>", 110, TextAlignmentOptions.Center, V(0.5f, 0.5f), V(0, 140), V(1400, 360));
-            var start = Stretch(Img(UI("StartButton", canvas), new Color(0, 0, 0, 0.001f)));
-            var sb = start.gameObject.AddComponent<Button>();
-            Txt(start, "Text", "Click anywhere to start", 34, TextAlignmentOptions.Center, V(0.5f, 0), V(0, 180), V(900, 60));
-            var quit = Btn(canvas, "QuitButton", "Quit", V(0, 0), V(160, 60), V(1, 1), V(-110, -60));
-            var c = Controller<TitleScreen>("TitleScreen");
-            Set(c, "startButton", sb); Set(c, "quitButton", quit);
-            SaveScene("Title");
-        }
-
-        // Lobby = one room with 4 objects (Limbus Company style) + the Character Room inside the same scene.
+        // Lobby example: Hub view (room) + Table view (map table seen from above).
         static void BuildLobby(Prefabs p)
         {
             var canvas = NewScene("Lobby");
-            Stretch(Img(UI("RoomBackground", canvas), new Color(0.16f, 0.13f, 0.11f)));
 
-            // Character -> Character Room
-            var character = Place(Img(UI("Character", canvas), new Color(0.55f, 0.55f, 0.6f)), V(0.5f, 0.5f), V(-600, -60), V(380, 700));
-            Label(character, "LOBBY");
-            var ho = character.gameObject.AddComponent<HubObject>();
-            SetEnum(ho, "destination", (int)HubDestination.Lobby); Set(ho, "image", character.GetComponent<Image>());
+            // ---- Hub view: the room
+            var hub = Stretch(Img(UI("HubView", canvas), new Color(0.16f, 0.13f, 0.11f)));
 
-            // Story: the window with a bird
-            var window = Place(Img(UI("Window", canvas), new Color(0.45f, 0.65f, 0.85f)), V(0.5f, 0.5f), V(-40, 230), V(420, 420));
-            Label(window, "STORY");
-            var bird = Place(Img(UI("Bird", window), new Color(0.15f, 0.15f, 0.15f), knob), V(0.5f, 0), V(0, 40), V(90, 60));
-            NoRaycast(bird);
-            var fly = Place(UI("BirdFlyTarget", canvas), V(0.5f, 0.5f), V(760, 520), V(10, 10));
-            var hw = window.gameObject.AddComponent<HubWindow>();
-            SetEnum(hw, "destination", (int)HubDestination.Story); Set(hw, "image", window.GetComponent<Image>());
-            Set(hw, "bird", bird.GetComponent<Image>()); Set(hw, "flyTarget", fly);
+            var character = Place(Img(UI("Character", hub), new Color(0.55f, 0.55f, 0.6f)), V(0.5f, 0.5f), V(-420, -80), V(420, 760));
+            var chButton = character.gameObject.AddComponent<Button>();
+            var chName = Txt(hub, "CharacterNameText", "Odysseus", 36, TextAlignmentOptions.Center, V(0.5f, 0.5f), V(-420, -500), V(420, 50));
+            var bubble = Place(Img(UI("SpeechBubble", hub), new Color(0.95f, 0.94f, 0.9f)), V(0.5f, 0.5f), V(120, 300), V(640, 200));
+            NoRaycast(bubble);
+            var dialogue = Txt(bubble, "DialogueText", "...", 28, TextAlignmentOptions.Center, V(0.5f, 0.5f), V(0, 0), V(590, 170));
+            dialogue.color = DarkText;
 
-            // Dungeon: the map on the table
-            var map = Place(Img(UI("MapOnTable", canvas), new Color(0.62f, 0.48f, 0.30f)), V(0.5f, 0.5f), V(120, -320), V(640, 340));
-            Label(map, "DUNGEON");
-            var circle = Place(Img(UI("RedCircle", map), new Color(Danger.r, Danger.g, Danger.b, 0.85f), knob), V(0.5f, 0.5f), V(110, 30), V(150, 150));
-            var ci = circle.GetComponent<Image>();
-            ci.type = Image.Type.Filled; ci.fillMethod = Image.FillMethod.Radial360; ci.fillAmount = 0f;
-            var knife = Place(Img(UI("Knife", map), new Color(0.8f, 0.8f, 0.85f)), V(0.5f, 0.5f), V(110, 30), V(30, 150));
-            var knifeStart = Place(UI("KnifeStart", canvas), V(0.5f, 0.5f), V(1100, 700), V(10, 10));
-            NoRaycast(circle); NoRaycast(knife);
-            var hm = map.gameObject.AddComponent<HubMap>();
-            SetEnum(hm, "destination", (int)HubDestination.Dungeon); Set(hm, "image", map.GetComponent<Image>());
-            Set(hm, "circle", ci); Set(hm, "knife", knife); Set(hm, "knifeStart", knifeStart);
+            // 4 golden trinkets on a shelf (hidden until their Story chapter is cleared)
+            Place(Img(UI("Shelf", hub), new Color(0.35f, 0.25f, 0.16f)), V(0.5f, 0.5f), V(260, 40), V(620, 24));
+            for (int c = 1; c <= 4; c++)
+            {
+                var glow = Place(Img(UI("Trinket" + c + "Glow", hub), new Color(1f, 0.85f, 0.4f, 0.6f), knob), V(0.5f, 0.5f), V(30 + (c - 1) * 150, 110), V(150, 150));
+                NoRaycast(glow);
+                var t = Place(Img(UI("Trinket" + c, hub), new Color(0.95f, 0.78f, 0.3f)), V(0.5f, 0.5f), V(30 + (c - 1) * 150, 110), V(90, 110));
+                Txt(t, "Label", c.ToString(), 30, TextAlignmentOptions.Center, V(0.5f, 0.5f), V(0, 0), V(90, 60)).color = DarkText;
+                glow.SetParent(t, true);
+                glow.SetAsFirstSibling();
+                var to = t.gameObject.AddComponent<TrinketObject>();
+                SetInt(to, "chapter", c); Set(to, "image", t.GetComponent<Image>()); Set(to, "glow", glow.GetComponent<Image>());
+            }
 
-            // Exit: the door (light first so it is drawn behind the door)
-            var light = Place(Img(UI("DoorLight", canvas), new Color(1f, 0.92f, 0.6f)), V(0.5f, 0.5f), V(740, -100), V(300, 620));
+            // the way out to the map table, and the door back to the Title
+            var tableDoor = Place(Img(UI("ToTable", hub), new Color(0.62f, 0.48f, 0.30f)), V(0.5f, 0.5f), V(560, -300), V(420, 240));
+            Label(tableDoor, "MAP TABLE");
+            var td = tableDoor.gameObject.AddComponent<HubObject>();
+            SetEnum(td, "destination", (int)HubDestination.Table); Set(td, "image", tableDoor.GetComponent<Image>());
+
+            var light = Place(Img(UI("DoorLight", hub), new Color(1f, 0.92f, 0.6f)), V(0.5f, 0.5f), V(820, 160), V(200, 420));
             NoRaycast(light);
-            var door = Place(Img(UI("Door", canvas), new Color(0.32f, 0.20f, 0.12f)), V(0.5f, 0.5f), V(740, -100), V(300, 620));
+            var door = Place(Img(UI("Door", hub), new Color(0.32f, 0.20f, 0.12f)), V(0.5f, 0.5f), V(820, 160), V(200, 420));
             Label(door, "EXIT");
             var hd = door.gameObject.AddComponent<HubDoor>();
             SetEnum(hd, "destination", (int)HubDestination.Exit); Set(hd, "image", door.GetComponent<Image>());
             Set(hd, "lightBehind", light.gameObject);
 
-            // ---- Character Room (a full-screen panel in the same scene)
-            var room = Stretch(Img(UI("CharacterRoom", canvas), new Color(0.12f, 0.14f, 0.18f)));
-            var ch = Place(Img(UI("CharacterImage", room), Color.white), V(0.5f, 0.5f), V(-300, -60), V(600, 900));
-            var chButton = ch.gameObject.AddComponent<Button>();
-            var chName = Txt(room, "CharacterNameText", "Odysseus", 40, TextAlignmentOptions.Center, V(0.5f, 0), V(-300, 50), V(600, 60));
-            var bubble = Place(Img(UI("SpeechBubble", room), new Color(0.95f, 0.94f, 0.9f)), V(0.5f, 0.5f), V(420, 220), V(720, 230));
-            NoRaycast(bubble);
-            var dialogue = Txt(bubble, "DialogueText", "...", 30, TextAlignmentOptions.Center, V(0.5f, 0.5f), V(0, 0), V(660, 190));
-            dialogue.color = DarkText;
-            var heroes = Btn(room, "HeroesButton", "Heroes", V(580, -120), V(300, 80));
-            var settings = Btn(room, "SettingsButton", "Settings", V(580, -230), V(300, 80));
-            var back = Btn(room, "BackButton", "Back", V(0, 0), V(200, 70), V(0, 1), V(130, -60));
-            var stats = Txt(room, "StatsText", "", 24, TextAlignmentOptions.Right, V(1, 0), V(-260, 110), V(460, 140));
+            var almanac = Btn(hub, "AlmanacButton", "Almanac", V(0, 0), V(240, 70), V(0, 1), V(150, -60));
+            var settings = Btn(hub, "SettingsButton", "Settings", V(0, 0), V(240, 70), V(0, 1), V(410, -60));
 
-            var arch = Stretch(Img(UI("HeroArchivePanel", room), PanelCol));
-            var list = Place(UI("HeroList", arch), V(0, 0.5f), V(220, 0), V(320, 900));
-            VList(list, 10);
+            // ---- Table view: the map table from above, with the Story and Dungeon icons
+            var table = Stretch(Img(UI("TableView", canvas), new Color(0.45f, 0.32f, 0.20f)));
+            Place(Img(UI("MapPaper", table), new Color(0.86f, 0.78f, 0.6f)), V(0.5f, 0.5f), V(0, 0), V(1500, 820));
+            var story = ModeIcon(table, "StoryIcon", "STORY", HubDestination.Story, V(-360, 0), new Color(0.45f, 0.65f, 0.85f));
+            var dungeon = ModeIcon(table, "DungeonIcon", "DUNGEON", HubDestination.Dungeon, V(360, 0), new Color(0.85f, 0.45f, 0.35f));
+            story.name = "StoryIcon"; dungeon.name = "DungeonIcon";
+            var back = Btn(table, "BackButton", "Back", V(0, 0), V(200, 70), V(0, 1), V(130, -60));
+
+            // ---- panels
+            var arch = Stretch(Img(UI("AlmanacPanel", canvas), PanelCol));
+            var list = Scroll(arch, "HeroList", V(0, 0.5f), V(220, 0), V(340, 900), false);
             var art = Place(Img(UI("ArtImage", arch), Color.white), V(0.5f, 0.5f), V(-80, 0), V(520, 800));
             NoRaycast(art);
             var aname = Txt(arch, "NameText", "Name", 48, TextAlignmentOptions.Left, V(0.5f, 0.5f), V(520, 300), V(560, 140));
             var info = Txt(arch, "InfoText", "Info", 26, TextAlignmentOptions.TopLeft, V(0.5f, 0.5f), V(520, 20), V(560, 380));
-            var setLobby = Btn(arch, "SetLobbyButton", "Set as Lobby hero", V(520, -280), V(380, 80));
+            var setLobby = Btn(arch, "SetLobbyButton", "Stand in the Lobby", V(520, -280), V(380, 80));
+            var skin = Btn(arch, "SkinButton", "Skin", V(520, -380), V(380, 70));
             var closeA = Btn(arch, "CloseButton", "Close", V(0, 0), V(200, 70), V(1, 1), V(-130, -60));
             var ha = arch.gameObject.AddComponent<HeroArchivePanel>();
             Set(ha, "listParent", list); Set(ha, "heroButtonPrefab", p.ArchiveHero);
             Set(ha, "artImage", art.GetComponent<Image>()); Set(ha, "nameText", aname); Set(ha, "infoText", info);
-            Set(ha, "setLobbyButton", setLobby); Set(ha, "closeButton", closeA);
+            Set(ha, "setLobbyButton", setLobby); Set(ha, "skinButton", skin); Set(ha, "closeButton", closeA);
 
-            var settingsPanel = Panel(p.Settings, room);
-            var cr = room.gameObject.AddComponent<CharacterRoom>();
-            Set(cr, "characterImage", ch.GetComponent<Image>()); Set(cr, "characterButton", chButton);
-            Set(cr, "characterNameText", chName); Set(cr, "dialogueText", dialogue);
-            Set(cr, "heroesButton", heroes); Set(cr, "settingsButton", settings); Set(cr, "backButton", back);
-            Set(cr, "statsText", stats); Set(cr, "heroArchivePanel", ha); Set(cr, "settingsPanel", settingsPanel);
+            var settingsPanel = Panel(p.Settings, canvas);
+            var message = Panel(p.Message, canvas);
+
+            var c2 = Controller<LobbyScreen>("LobbyScreen");
+            Set(c2, "hubView", hub.gameObject); Set(c2, "tableView", table.gameObject);
+            Set(c2, "characterImage", character.GetComponent<Image>()); Set(c2, "characterButton", chButton);
+            Set(c2, "characterNameText", chName); Set(c2, "speechBubble", bubble.gameObject); Set(c2, "dialogueText", dialogue);
+            Set(c2, "almanacButton", almanac); Set(c2, "settingsButton", settings); Set(c2, "tableBackButton", back);
+            Set(c2, "almanacPanel", ha); Set(c2, "settingsPanel", settingsPanel); Set(c2, "messagePanel", message);
+            SaveScene("Lobby");
+        }
+
+        // A Story / Dungeon icon on the table: grows and shows a label + glow on hover.
+        static RectTransform ModeIcon(RectTransform parent, string name, string label, HubDestination dest, Vector2 pos, Color color)
+        {
+            var glow = Place(Img(UI(name + "Glow", parent), new Color(1f, 0.95f, 0.7f, 0.5f), knob), V(0.5f, 0.5f), pos, V(420, 420));
+            NoRaycast(glow);
+            var icon = Place(Img(UI(name, parent), color, knob), V(0.5f, 0.5f), pos, V(300, 300));
+            var hover = Place(UI("HoverLabel", icon), V(0.5f, 0.5f), V(0, -200), V(400, 60));
+            Txt(hover, "Text", label, 40, TextAlignmentOptions.Center, V(0.5f, 0.5f), V(0, 0), V(400, 60)).color = DarkText;
+            glow.SetParent(hover, true);
+            glow.SetAsFirstSibling();
+            var ho = icon.gameObject.AddComponent<HubObject>();
+            SetEnum(ho, "destination", (int)dest); Set(ho, "image", icon.GetComponent<Image>());
+            Set(ho, "showOnHover", hover.gameObject);
+            SetFloat(ho, "hoverScale", 1.08f);
+            return icon;
+        }
+
+        // Dungeon Hub example (Limbus Company Mirror Dungeon layout).
+        static void BuildDungeonHub(Prefabs p)
+        {
+            var canvas = NewScene("DungeonHub");
+            Stretch(Img(UI("Background", canvas), new Color(0.13f, 0.12f, 0.11f)));
+
+            var back = Btn(canvas, "BackButton", "Back", V(0, 0), V(160, 70), V(0, 1), V(110, -60));
+
+            // left column
+            var left = Place(Img(UI("LeftColumn", canvas), PanelCol), V(0, 0.5f), V(240, -20), V(380, 620));
+            var ach = Btn(left, "AchievementsButton", "Achievements", V(0, 170), V(320, 110));
+            var arm = Btn(left, "ArmoryButton", "Armory", V(0, 30), V(320, 110));
+            var maps = Btn(left, "MapsButton", "Maps", V(0, -110), V(320, 110));
+
+            // center card
+            var card = Place(Img(UI("VoyageCard", canvas), new Color(0.75f, 0.85f, 0.85f)), V(0.5f, 0.5f), V(-60, -10), V(560, 800));
+            var vname = Txt(card, "VoyageNameText", "The Voyage Home", 36, TextAlignmentOptions.Center, V(0.5f, 1), V(0, -50), V(520, 60));
+            vname.color = DarkText;
+            var vart = Place(Img(UI("VoyageArt", card), Color.white), V(0.5f, 0.5f), V(0, -30), V(500, 640));
+            NoRaycast(vart);
+
+            // right column
+            var title = Txt(canvas, "TitleText", "Deckhand", 30, TextAlignmentOptions.Right, V(1, 1), V(-260, -60), V(440, 50));
+            var statusBox = Place(Img(UI("StatusBox", canvas), PanelCol), V(1, 0.5f), V(-300, 250), V(500, 150));
+            var status = Txt(statusBox, "StatusText", "Exploring:", 30, TextAlignmentOptions.Center, V(0.5f, 0.5f), V(0, 0), V(460, 130));
+            var recordBox = Place(Img(UI("RecordBox", canvas), PanelCol), V(1, 0.5f), V(-300, 60), V(500, 170));
+            var record = Txt(recordBox, "RecordText", "", 24, TextAlignmentOptions.Left, V(0.5f, 0.5f), V(0, 0), V(450, 150));
+            var abandon = Btn(canvas, "AbandonButton", "Abandon", V(0, 0), V(220, 60), V(1, 0.5f), V(-410, -120));
+            var enter = Btn(canvas, "EnterButton", "Set Sail", V(0, 0), V(400, 120), V(1, 0.5f), V(-300, -240));
+
+            // ---- Achievements screen
+            var achP = Stretch(Img(UI("AchievementsPanel", canvas), PanelCol));
+            Txt(achP, "Header", "Achievements", 48, TextAlignmentOptions.Center, V(0.5f, 1), V(0, -70), V(800, 70));
+            var achProgress = Txt(achP, "ProgressText", "0 / 0", 28, TextAlignmentOptions.Right, V(1, 1), V(-330, -70), V(300, 50));
+            var achList = Scroll(achP, "List", V(0.5f, 0.5f), V(0, -50), V(1140, 860), false);
+            var achClose = Btn(achP, "CloseButton", "Back", V(0, 0), V(160, 70), V(0, 1), V(110, -60));
+            var ap = achP.gameObject.AddComponent<AchievementsPanel>();
+            Set(ap, "listParent", achList); Set(ap, "rowPrefab", p.AchievementRow);
+            Set(ap, "progressText", achProgress); Set(ap, "closeButton", achClose);
+
+            // ---- Armory screen
+            var armP = Stretch(Img(UI("ArmoryPanel", canvas), PanelCol));
+            Txt(armP, "Header", "Armory", 48, TextAlignmentOptions.Center, V(0.5f, 1), V(0, -70), V(800, 70));
+            var relTab = Btn(armP, "RelicsTab", "Relics", V(0, 0), V(240, 70), V(0, 1), V(420, -160));
+            var blsTab = Btn(armP, "BlessingsTab", "Blessings", V(0, 0), V(240, 70), V(0, 1), V(680, -160));
+            var relMark = Place(Img(UI("RelicsMark", relTab.GetComponent<RectTransform>()), Accent), V(0.5f, 0), V(0, -6), V(240, 8));
+            var blsMark = Place(Img(UI("BlessingsMark", blsTab.GetComponent<RectTransform>()), Accent), V(0.5f, 0), V(0, -6), V(240, 8));
+            var count = Txt(armP, "CountText", "Found 0 / 0", 26, TextAlignmentOptions.Left, V(0, 1), V(1050, -160), V(320, 50));
+            var grid = Scroll(armP, "Grid", V(0, 0.5f), V(640, -90), V(1080, 800), true);
+            var dIcon = Place(Img(UI("DetailIcon", armP), Color.white, knob), V(1, 0.5f), V(-330, 200), V(260, 260));
+            NoRaycast(dIcon);
+            var dName = Txt(armP, "DetailName", "Relics", 36, TextAlignmentOptions.Center, V(1, 0.5f), V(-330, 20), V(520, 60));
+            var dText = Txt(armP, "DetailText", "", 24, TextAlignmentOptions.Top, V(1, 0.5f), V(-330, -150), V(520, 280));
+            var armClose = Btn(armP, "CloseButton", "Back", V(0, 0), V(160, 70), V(0, 1), V(110, -60));
+            var arp = armP.gameObject.AddComponent<ArmoryPanel>();
+            Set(arp, "relicsTab", relTab); Set(arp, "blessingsTab", blsTab);
+            SetArray(arp, "tabMarks", relMark.gameObject, blsMark.gameObject);
+            Set(arp, "gridParent", grid); Set(arp, "entryPrefab", p.Codex); Set(arp, "countText", count);
+            Set(arp, "detailIcon", dIcon.GetComponent<Image>()); Set(arp, "detailName", dName); Set(arp, "detailText", dText);
+            Set(arp, "closeButton", armClose);
+
+            // ---- Maps screen
+            var mapP = Stretch(Img(UI("MapsPanel", canvas), PanelCol));
+            Txt(mapP, "Header", "Maps", 48, TextAlignmentOptions.Center, V(0.5f, 1), V(0, -70), V(800, 70));
+            var tabs = new Object[4];
+            var marks = new Object[4];
+            for (int i = 0; i < 4; i++)
+            {
+                var tb = Btn(mapP, "Floor" + (i + 1) + "Tab", "Floor " + (i + 1), V(0, 0), V(200, 64), V(0, 1), V(260 + i * 220, -160));
+                tabs[i] = tb;
+                marks[i] = Place(Img(UI("Mark", tb.GetComponent<RectTransform>()), Accent), V(0.5f, 0), V(0, -6), V(200, 8)).gameObject;
+            }
+            var floorName = Txt(mapP, "FloorNameText", "Floor 1", 30, TextAlignmentOptions.Left, V(0, 1), V(1240, -160), V(400, 80));
+            var mapList = Scroll(mapP, "MapList", V(0, 0.5f), V(260, -100), V(360, 780), false);
+            var mArt = Place(Img(UI("MapArt", mapP), Color.white), V(0.5f, 0.5f), V(-80, 160), V(560, 340));
+            NoRaycast(mArt);
+            var mName = Txt(mapP, "MapNameText", "Map", 38, TextAlignmentOptions.Left, V(0.5f, 0.5f), V(500, 260), V(560, 60));
+            var mInfo = Txt(mapP, "MapInfoText", "", 24, TextAlignmentOptions.TopLeft, V(0.5f, 0.5f), V(500, 130), V(560, 180));
+            Txt(mapP, "EnemiesLabel", "Enemies", 26, TextAlignmentOptions.Left, V(0.5f, 0.5f), V(-80, -50), V(560, 40));
+            var enemies = Row(mapP, "Enemies", V(-80, -150));
+            Txt(mapP, "BossLabel", "Boss", 26, TextAlignmentOptions.Left, V(0.5f, 0.5f), V(500, -50), V(250, 40));
+            var boss = Row(mapP, "Boss", V(440, -150));
+            Txt(mapP, "RelicLabel", "Relic", 26, TextAlignmentOptions.Left, V(0.5f, 0.5f), V(720, -50), V(200, 40));
+            var relic = Row(mapP, "Relic", V(680, -150));
+            var entryInfo = Txt(mapP, "EntryInfoText", "", 24, TextAlignmentOptions.TopLeft, V(0.5f, 0.5f), V(300, -320), V(1240, 120));
+            var mapClose = Btn(mapP, "CloseButton", "Back", V(0, 0), V(160, 70), V(0, 1), V(110, -60));
+            var mp = mapP.gameObject.AddComponent<MapsPanel>();
+            SetArray(mp, "floorTabs", tabs); SetArray(mp, "tabMarks", marks); Set(mp, "floorNameText", floorName);
+            Set(mp, "mapListParent", mapList); Set(mp, "mapEntryPrefab", p.Codex);
+            Set(mp, "mapArt", mArt.GetComponent<Image>()); Set(mp, "mapNameText", mName); Set(mp, "mapInfoText", mInfo);
+            Set(mp, "enemiesParent", enemies); Set(mp, "bossParent", boss); Set(mp, "relicParent", relic);
+            Set(mp, "smallEntryPrefab", p.CodexSmall); Set(mp, "entryInfoText", entryInfo); Set(mp, "closeButton", mapClose);
 
             var message = Panel(p.Message, canvas);
-            var fade = Stretch(Img(UI("Fade", canvas), Color.black));
-            var fg = fade.gameObject.AddComponent<CanvasGroup>();
-            fg.alpha = 0f; fg.blocksRaycasts = false;
 
-            var c = Controller<LobbyScreen>("LobbyScreen");
-            Set(c, "fade", fg); Set(c, "characterRoom", cr); Set(c, "messagePanel", message);
-            SaveScene("Lobby");
+            var c = Controller<DungeonHubScreen>("DungeonHubScreen");
+            Set(c, "achievementsButton", ach); Set(c, "armoryButton", arm); Set(c, "mapsButton", maps);
+            Set(c, "voyageArt", vart.GetComponent<Image>()); Set(c, "voyageNameText", vname);
+            Set(c, "titleText", title); Set(c, "statusText", status); Set(c, "recordText", record);
+            Set(c, "enterButton", enter); Set(c, "abandonButton", abandon); Set(c, "backButton", back);
+            Set(c, "achievementsPanel", ap); Set(c, "armoryPanel", arp); Set(c, "mapsPanel", mp); Set(c, "messagePanel", message);
+            SaveScene("DungeonHub");
+        }
+
+        // A Scroll View. Returns its Content (vertical list, or a grid when grid = true).
+        static RectTransform Scroll(RectTransform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size, bool grid)
+        {
+            var view = Place(Img(UI(name, parent), new Color(0, 0, 0, 0.25f)), anchor, pos, size);
+            view.gameObject.AddComponent<RectMask2D>();
+            var content = UI("Content", view);
+            content.anchorMin = V(0, 1); content.anchorMax = V(1, 1); content.pivot = V(0.5f, 1);
+            content.anchoredPosition = Vector2.zero; content.sizeDelta = Vector2.zero;
+            if (grid)
+            {
+                var g = content.gameObject.AddComponent<GridLayoutGroup>();
+                g.cellSize = V(150, 184); g.spacing = V(14, 14);
+                g.padding = new RectOffset(14, 14, 14, 14);
+                g.childAlignment = TextAnchor.UpperCenter;
+            }
+            else
+            {
+                VList(content, 10);
+                content.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(0, 0, 10, 10);
+            }
+            var fit = content.gameObject.AddComponent<ContentSizeFitter>();
+            fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var sr = view.gameObject.AddComponent<ScrollRect>();
+            sr.content = content; sr.horizontal = false; sr.vertical = true;
+            sr.movementType = ScrollRect.MovementType.Clamped; sr.scrollSensitivity = 30f;
+            return content;
+        }
+
+        // A horizontal row for enemy / boss / relic squares (Maps screen).
+        static RectTransform Row(RectTransform parent, string name, Vector2 pos)
+        {
+            var rt = Place(UI(name, parent), V(0.5f, 0.5f), pos, V(560, 150));
+            var h = rt.gameObject.AddComponent<HorizontalLayoutGroup>();
+            h.spacing = 10; h.childAlignment = TextAnchor.MiddleLeft;
+            h.childControlWidth = false; h.childControlHeight = false;
+            h.childForceExpandWidth = false; h.childForceExpandHeight = false;
+            return rt;
         }
 
         static void BuildMap(Prefabs p)
@@ -778,6 +976,24 @@ namespace Oddyseus.EditorTools
             var prop = so.FindProperty(field);
             if (prop == null) { Debug.LogWarning("Oddyseus setup: " + target.GetType().Name + " has no field '" + field + "'"); return; }
             prop.enumValueIndex = index;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static void SetInt(Component target, string field, int value)
+        {
+            var so = new SerializedObject(target);
+            var prop = so.FindProperty(field);
+            if (prop == null) { Debug.LogWarning("Oddyseus setup: " + target.GetType().Name + " has no field '" + field + "'"); return; }
+            prop.intValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static void SetFloat(Component target, string field, float value)
+        {
+            var so = new SerializedObject(target);
+            var prop = so.FindProperty(field);
+            if (prop == null) { Debug.LogWarning("Oddyseus setup: " + target.GetType().Name + " has no field '" + field + "'"); return; }
+            prop.floatValue = value;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 

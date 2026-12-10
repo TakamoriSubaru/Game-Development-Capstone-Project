@@ -102,7 +102,11 @@ namespace Oddyseus.Core
             }
 
             var enemies = new List<Unit>();
-            foreach (var d in enc.Enemies) enemies.Add(new Unit(d, true, d.MaxHp, d.MaxHp));
+            foreach (var d in enc.Enemies)
+            {
+                enemies.Add(new Unit(d, true, d.MaxHp, d.MaxHp));
+                if (!SeenEnemies.Contains(d.Id)) SeenEnemies.Add(d.Id);
+            }
 
             var b = new BattleSystem(allies, enemies, Rng(3000 + CurrentNode + TimeAtSea * 31).Next());
             b.CrewMen = Men;
@@ -212,6 +216,7 @@ namespace Oddyseus.Core
         {
             if (Blessings.Count >= Balance.MaxBlessings) return false;
             Blessings.Add(id);
+            if (!SeenBlessings.Contains(id)) SeenBlessings.Add(id);
             return true;
         }
 

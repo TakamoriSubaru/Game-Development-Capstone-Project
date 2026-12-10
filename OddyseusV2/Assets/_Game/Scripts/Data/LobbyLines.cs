@@ -15,6 +15,7 @@ namespace Oddyseus.Data
             { "perimedes", new[] { "Read the waves. They tell you everything.", "Patience. A small cut is enough if you wait.", "I've sailed worse waters than these. Barely." } },
             { "elpenor", new[] { "Is it time to go? I'm ready! Mostly.", "I'll prove I belong on this crew.", "Did anyone see where I left my sandal?" } },
             { "eurybates", new[] { "The crew is assembled and awaiting your word.", "I'll announce our return when the time comes.", "Fast feet, fast news. That's my job." } },
+            { "nobody", new[] { "You keep calling. I keep answering. Who do you think I am?", "I was in the cave too. You just never looked.", "Names are heavy. I put mine down long ago." } },
         };
 
         public static string Random(string heroId, System.Random rng)
