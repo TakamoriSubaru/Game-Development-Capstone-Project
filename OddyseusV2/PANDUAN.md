@@ -19,6 +19,10 @@ Tidak ada script yang perlu ditaruh di scene selain yang disebut di bawah. `Game
 
 ---
 
+## 0b. Cara tercepat: setup otomatis (disarankan)
+
+Menu **Oddyseus > Build All Scenes And Prefabs** membuat semua scene (Title, Hub, Lobby, Map, Battle), semua prefab di `_Game/Prefabs`, menghubungkan semua slot script, dan mengisi Scene List. Semua tampilan masih kotak polos; setelah itu kamu tinggal mengatur tampilan: ganti sprite, warna, font, ukuran dan posisi. **Jangan rename object** yang dipakai script; memindah dan mengganti tampilan selalu aman. Menjalankan menu ini lagi akan **menimpa** scene dan prefab tersebut.
+
 ## 1. Buat project baru
 
 1. **Unity Hub** → **New project** → template **Universal 2D** → nama `OddyseusV2` → **Create**.
