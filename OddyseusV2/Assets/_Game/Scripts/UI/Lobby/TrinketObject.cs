@@ -5,35 +5,52 @@ using UnityEngine.UI;
 
 namespace Oddyseus.UI
 {
-    // One golden trinket in the Lobby room. Hidden until its Story chapter is cleared, then it glows.
-    // Pressing it makes the Lobby hero say something about it (LobbyScreen does that).
+    // One hidden keepsake in the Lobby room. It does not stand out: it should look like part of the room
+    // (a toy on a windowsill, a stick by the hearth...). Only careful players notice it:
+    //   - every now and then it gives a very faint sparkle,
+    //   - when the mouse is over it, a soft glow fades in.
+    // It only exists once its Story chapter is cleared. Pressing it makes the Lobby hero say something
+    // (LobbyScreen), and pressing all 4 in story order calls the secret hero.
     //   Chapter 1 Wooden Horse, 2 Olive Stake, 3 Bag of Winds, 4 Trident Shard.
-    // Put it on a UI Image (Raycast Target ON) inside the Hub view.
+    // Put it on a small UI Image (Raycast Target ON) inside the Hub view, placed somewhere in the scenery.
     public class TrinketObject : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
     {
-        [Tooltip("Story chapter that gives this trinket: 1 to 4")]
+        [Tooltip("Story chapter that gives this keepsake: 1 to 4")]
         [SerializeField] int chapter = 1;
-        [Tooltip("The trinket picture (usually the Image on this object). Uses GameConfig > Trinkets if that has art")]
+        [Tooltip("The keepsake picture (usually the Image on this object). Uses GameConfig > Trinkets if that has art")]
         [SerializeField] Image image;
-        [Tooltip("A soft glow Image behind the trinket. It pulses")]
+        [Tooltip("Soft glow Image behind it. Invisible until hovered or sparkling")]
         [SerializeField] Image glow;
-        [SerializeField] float pulseSpeed = 2f;
-        [SerializeField] float hoverScale = 1.1f;
+
+        [Header("Hint (keep it subtle)")]
+        [Tooltip("Seconds between faint sparkles (random between these two). 0 = never sparkle")]
+        [SerializeField] Vector2 sparkleEvery = new Vector2(12f, 25f);
+        [Tooltip("How strong a sparkle is (0..1 of the glow's alpha)")]
+        [SerializeField] float sparkleStrength = 0.35f;
+        [SerializeField] float sparkleTime = 0.8f;
+        [Tooltip("Glow strength while the mouse is over it")]
+        [SerializeField] float hoverStrength = 0.8f;
+        [SerializeField] float hoverScale = 1.06f;
 
         public int Chapter { get { return chapter; } }
         public System.Action<TrinketObject> Clicked;
 
         Vector3 baseScale;
         float glowAlpha = 1f;
+        float shown;          // current glow 0..1
+        bool hovered;
+        float nextSparkle;
+        float sparkleLeft;
 
         void Awake()
         {
             if (image == null) image = GetComponent<Image>();
             baseScale = transform.localScale;
-            if (glow != null) { glowAlpha = glow.color.a; glow.raycastTarget = false; }
+            if (glow != null) { glowAlpha = glow.color.a; glow.raycastTarget = false; SetGlow(0f); }
+            PlanSparkle();
         }
 
-        // Shows the trinket only if its chapter is cleared.
+        // Shows the keepsake only if its chapter is cleared.
         public void Refresh()
         {
             bool owned = SaveSystem.Meta.HasTrinket(chapter);
@@ -43,16 +60,39 @@ namespace Oddyseus.UI
             if (art != null && image != null) image.sprite = art;
         }
 
+        void PlanSparkle()
+        {
+            nextSparkle = sparkleEvery.y <= 0f ? float.MaxValue : Random.Range(sparkleEvery.x, sparkleEvery.y);
+        }
+
         void Update()
+        {
+            float dt = Time.unscaledDeltaTime;
+            nextSparkle -= dt;
+            if (nextSparkle <= 0f) { sparkleLeft = sparkleTime; PlanSparkle(); }
+
+            float target = 0f;
+            if (sparkleLeft > 0f)
+            {
+                sparkleLeft -= dt;
+                target = Mathf.Sin(Mathf.Clamp01(1f - sparkleLeft / sparkleTime) * Mathf.PI) * sparkleStrength;
+            }
+            if (hovered) target = hoverStrength;
+
+            shown = Mathf.Lerp(shown, target, Mathf.Clamp01(dt * 6f));
+            SetGlow(shown);
+        }
+
+        void SetGlow(float k)
         {
             if (glow == null) return;
             var c = glow.color;
-            c.a = glowAlpha * (0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * pulseSpeed));
+            c.a = glowAlpha * k;
             glow.color = c;
         }
 
-        public void OnPointerEnter(PointerEventData e) { transform.localScale = baseScale * hoverScale; }
-        public void OnPointerExit(PointerEventData e) { transform.localScale = baseScale; }
+        public void OnPointerEnter(PointerEventData e) { hovered = true; transform.localScale = baseScale * hoverScale; }
+        public void OnPointerExit(PointerEventData e) { hovered = false; transform.localScale = baseScale; }
         public void OnPointerClick(PointerEventData e) { if (Clicked != null) Clicked(this); }
     }
 }

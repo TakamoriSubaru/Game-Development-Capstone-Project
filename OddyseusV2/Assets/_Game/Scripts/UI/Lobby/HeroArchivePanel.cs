@@ -52,8 +52,6 @@ namespace Oddyseus.UI
             UIUtil.ClearChildren(listParent);
             foreach (var h in HeroCatalog.All)
             {
-                // the secret hero is not listed at all until he is met
-                if (h.Id == UnlockCatalog.SecretHero && !Meta.HasHero(h.Id)) continue;
                 var b = Instantiate(heroButtonPrefab, listParent);
                 string id = h.Id;
                 b.Bind(h, id == selectedId, !Meta.HasHero(id), () => { selectedId = id; Rebuild(); });
@@ -84,16 +82,17 @@ namespace Oddyseus.UI
             }
         }
 
-        // How a hero joins: a Story chapter and/or a Dungeon achievement.
+        // How a hero joins: a vague hint, then the Story chapter and/or Dungeon achievement if there is one.
         static string UnlockHint(string heroId)
         {
-            string hint = "";
+            string tease = UnlockCatalog.Hint(heroId);
+            string hint = tease.Length > 0 ? "<i>" + tease + "</i>\n\n" : "";
             for (int c = 1; c <= 4; c++)
-                if (Array.IndexOf(UnlockCatalog.HeroesForChapter(c), heroId) >= 0) hint = "Joins in Story chapter " + c + ".";
+                if (Array.IndexOf(UnlockCatalog.HeroesForChapter(c), heroId) >= 0) hint += "Story: chapter " + c + ".\n";
             foreach (var a in AchievementCatalog.All)
                 if (a.Reward != null && a.Reward.Kind == RewardKind.Hero && a.Reward.Id == heroId)
-                    hint += (hint.Length > 0 ? "\nOr in the Dungeon: " : "Dungeon: ") + (a.Hidden ? "???" : a.Goal);
-            return hint;
+                    hint += "Dungeon: " + (a.Hidden ? a.Tease : a.Goal) + "\n";
+            return hint.TrimEnd();
         }
 
         static string SkinLabel(string skinId)

@@ -55,6 +55,21 @@ namespace Oddyseus.Data
             return null;
         }
 
+        // ---------- hints shown under a locked hero's silhouette (Almanac)
+        // Vague on purpose: the player has to work it out.
+        static readonly Dictionary<string, string> hints = new Dictionary<string, string>
+        {
+            { "elpenor", "The youngest of the crew waits where the world ends." },
+            { "eurybates", "The herald runs ahead to Ithaca. Finish the voyage to meet him." },
+            { "nobody", "Four keepsakes are hidden in this house. They remember the order of the voyage." },
+        };
+
+        public static string Hint(string heroId)
+        {
+            string h;
+            return hints.TryGetValue(heroId, out h) ? h : "";
+        }
+
         // ---------- the secret hero
 
         public const string SecretHero = "nobody";

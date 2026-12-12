@@ -22,7 +22,8 @@ namespace Oddyseus.Data
         public string Id;
         public string Name;
         public string Goal;                     // shown to the player
-        public bool Hidden;                     // shows "???" until done
+        public bool Hidden;                     // name shows "???" until done
+        public string Tease;                    // hidden achievements: a vague hint shown instead of the goal
         public Reward Reward;
         public Func<MetaProgress, bool> Done;
     }
@@ -31,9 +32,9 @@ namespace Oddyseus.Data
     // Designers: add more freely. A dungeon-only extra hero = add the hero to HeroCatalog and give it here as a Reward.
     public static class AchievementCatalog
     {
-        static AchievementDef A(string id, string name, string goal, Reward reward, Func<MetaProgress, bool> done, bool hidden = false)
+        static AchievementDef A(string id, string name, string goal, Reward reward, Func<MetaProgress, bool> done, bool hidden = false, string tease = "")
         {
-            return new AchievementDef { Id = id, Name = name, Goal = goal, Reward = reward, Done = done, Hidden = hidden };
+            return new AchievementDef { Id = id, Name = name, Goal = goal, Reward = reward, Done = done, Hidden = hidden, Tease = tease };
         }
 
         static int RelicsFound(MetaProgress m)
@@ -74,11 +75,11 @@ namespace Oddyseus.Data
             A("all_bosses", "Bane of Monsters", "Defeat every boss.",
               Reward.Title("Bane of Monsters"), m => m.BeatenPacks.Count >= PackCatalog.All.Length),
             A("good_end", "All Hands Home", "Bring everyone home.",
-              Reward.Skin("eurylochus_ithacan", "Eurylochus, Captain of Ithaca"), m => m.Endings.Contains("good"), true),
+              Reward.Skin("eurylochus_ithacan", "Eurylochus, Captain of Ithaca"), m => m.Endings.Contains("good"), true, "Leave no one behind."),
             A("true_end", "The Last Man", "Come home alone.",
-              Reward.Title("The Last Man"), m => m.Endings.Contains("true"), true),
+              Reward.Title("The Last Man"), m => m.Endings.Contains("true"), true, "Some come home alone."),
             A("nobody", "Who Are You?", "Meet Nobody.",
-              Reward.Title("Friend of Nobody"), m => m.HasHero(UnlockCatalog.SecretHero), true),
+              Reward.Title("Friend of Nobody"), m => m.HasHero(UnlockCatalog.SecretHero), true, "Someone in this house has no name. Look closely."),
         };
 
         public static AchievementDef Get(string id)

@@ -23,7 +23,7 @@ namespace Oddyseus.UI
         {
             bool secret = a.Hidden && !done;
             UIUtil.SetText(nameText, secret ? "???" : a.Name);
-            UIUtil.SetText(goalText, secret ? "???" : a.Goal);
+            UIUtil.SetText(goalText, secret ? (string.IsNullOrEmpty(a.Tease) ? "???" : "<i>" + a.Tease + "</i>") : a.Goal);
             UIUtil.SetText(rewardText, secret ? "Reward: ???" : "Reward: " + a.Reward.Label);
             UIUtil.SetActive(doneMark, done);
             UIUtil.SetActive(lockedCover, !done);

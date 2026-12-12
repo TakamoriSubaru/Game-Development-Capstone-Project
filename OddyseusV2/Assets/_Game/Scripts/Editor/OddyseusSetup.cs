@@ -403,14 +403,15 @@ namespace Oddyseus.EditorTools
             var dialogue = Txt(bubble, "DialogueText", "...", 28, TextAlignmentOptions.Center, V(0.5f, 0.5f), V(0, 0), V(590, 170));
             dialogue.color = DarkText;
 
-            // 4 golden trinkets on a shelf (hidden until their Story chapter is cleared)
-            Place(Img(UI("Shelf", hub), new Color(0.35f, 0.25f, 0.16f)), V(0.5f, 0.5f), V(260, 40), V(620, 24));
+            // 4 hidden keepsakes scattered in the room (only after their Story chapter is cleared).
+            // Small and close to the background colour on purpose: move them onto real hiding spots in your art.
+            var spots = new[] { V(-120, -420), V(330, 330), V(-860, 380), V(690, -470) };
             for (int c = 1; c <= 4; c++)
             {
-                var glow = Place(Img(UI("Trinket" + c + "Glow", hub), new Color(1f, 0.85f, 0.4f, 0.6f), knob), V(0.5f, 0.5f), V(30 + (c - 1) * 150, 110), V(150, 150));
+                var pos = spots[c - 1];
+                var glow = Place(Img(UI("Trinket" + c + "Glow", hub), new Color(1f, 0.85f, 0.4f, 0.7f), knob), V(0.5f, 0.5f), pos, V(110, 110));
                 NoRaycast(glow);
-                var t = Place(Img(UI("Trinket" + c, hub), new Color(0.95f, 0.78f, 0.3f)), V(0.5f, 0.5f), V(30 + (c - 1) * 150, 110), V(90, 110));
-                Txt(t, "Label", c.ToString(), 30, TextAlignmentOptions.Center, V(0.5f, 0.5f), V(0, 0), V(90, 60)).color = DarkText;
+                var t = Place(Img(UI("Trinket" + c, hub), new Color(0.24f, 0.2f, 0.17f)), V(0.5f, 0.5f), pos, V(48, 56));
                 glow.SetParent(t, true);
                 glow.SetAsFirstSibling();
                 var to = t.gameObject.AddComponent<TrinketObject>();
