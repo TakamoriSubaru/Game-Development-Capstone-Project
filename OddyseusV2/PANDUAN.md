@@ -102,15 +102,17 @@ Menu **Oddyseus > Build Dungeon Scenes** mengisi Scene List sendiri dari scene y
 Pindah layar memakai transisi kelopak bunga dan daun laurel. Transisi ini dibuat otomatis oleh code, jadi tidak perlu dipasang di scene.
 Sprite kelopak dari Niksen dimasukkan ke **GameConfig > Transition Petals**.
 
-**Lobby** (`LobbyScreen`) berisi dua view di dalam satu Canvas:
-- **HubView** (ruangan):
-  - Karakter berdiri dan bicara saat di-tap. Pasang Button pada Image karakter.
-  - **Trinket emas** (`TrinketObject`, chapter 1–4) baru muncul dan berkilau setelah chapter Story-nya selesai.
-  - Tombol **Almanac** (`HeroArchivePanel`: semua hero, yang belum ditemui berupa siluet, pilih skin) dan **Settings**.
-  - Objek `HubObject` dengan Destination **Table** = karakter berjalan ke meja peta.
-  - Objek `HubObject` (atau `HubDoor`) dengan Destination **Exit** = kembali ke Title.
-- **TableView** (meja peta dari atas): dua `HubObject`, yaitu **Story** dan **Dungeon**. Isi slot **Show On Hover** dengan objek label/glow yang muncul saat hover. Tombol Back = kembali ke ruangan.
-- Rahasia: tekan 4 trinket sesuai urutan cerita (1, 2, 3, 4) untuk membuka hero **Nobody**.
+**Lobby** (`LobbyScreen`): satu ruangan lebar (misalnya 3840x1080) yang bisa digeser ke kiri dan kanan, tanpa karakter.
+- **Viewport** (full screen, ada `Rect Mask 2D` + `LobbyPan`) berisi **Room** (lebar) yang memuat semua art dan objek.
+- Geser ruangan: arahkan mouse ke strip tipis di tepi layar, drag, tombol panah, atau keyboard A/D dan panah kiri/kanan.
+- Objek yang bisa diklik (`HubObject`) memakai Destination **Exit** (pintu), **Story** (alat tenun Penelope), **Dungeon** (meja peta), **Almanac** (rak tembikar).
+  - Slot **Show On Hover** = outline/glow + label. Beri Canvas Group supaya muncul dengan fade.
+  - Slot **Press Sound** = suara saat diklik.
+  - **Precise Click Area** = hanya pixel yang terlihat yang bisa diklik. Butuh Read/Write di Import Settings sprite.
+- **Settings** = tombol biasa.
+- Keepsake tersembunyi (`TrinketObject`, chapter 1–4) **tidak** menyala saat di-hover. Saat diklik, satu baris teks muncul di caption box.
+- Rahasia: tekan 4 keepsake sesuai urutan cerita (1, 2, 3, 4) untuk membuka hero **Nobody**.
+- **Waktu**: `TimeOfDayArt` pada Image mengganti sprite pagi (05–12), siang (12–18) dan malam (18–05) mengikuti jam komputer pemain. Slot "only Night" dan sejenisnya bisa menyalakan lampu, bulan, dan lainnya hanya pada waktu tertentu. Untuk tes: **Oddyseus > Extra > Time of Day**.
 
 **DungeonHub** (`DungeonHubScreen`, gaya Mirror Dungeon Limbus):
 - Kiri: tombol **Achievements**, **Armory**, **Maps**.

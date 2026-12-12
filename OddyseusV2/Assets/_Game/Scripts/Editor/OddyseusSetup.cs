@@ -85,6 +85,17 @@ namespace Oddyseus.EditorTools
             SaveSystem.ResetMeta();
         }
 
+        // Testing: force the Lobby's time of day (Play mode; resets when Unity reloads scripts).
+        [MenuItem("Oddyseus/Extra/Time of Day/Follow Clock")] public static void TodClock() { TimeOfDay.Override = null; RefreshTod(); }
+        [MenuItem("Oddyseus/Extra/Time of Day/Morning")] public static void TodMorning() { TimeOfDay.Override = DayPeriod.Morning; RefreshTod(); }
+        [MenuItem("Oddyseus/Extra/Time of Day/Afternoon")] public static void TodAfternoon() { TimeOfDay.Override = DayPeriod.Afternoon; RefreshTod(); }
+        [MenuItem("Oddyseus/Extra/Time of Day/Night")] public static void TodNight() { TimeOfDay.Override = DayPeriod.Night; RefreshTod(); }
+
+        static void RefreshTod()
+        {
+            foreach (var t in Object.FindObjectsByType<TimeOfDayArt>(FindObjectsSortMode.None)) t.Apply();
+        }
+
         // Testing: pretend Story chapters 1-4 are cleared (shows the 4 trinkets in the Lobby).
         [MenuItem("Oddyseus/Extra/Test: Clear Story Chapters 1-4")]
         public static void TestClearChapters()
@@ -387,104 +398,98 @@ namespace Oddyseus.EditorTools
 
         // ---------------------------------------------------------------- scenes
 
-        // Lobby example: Hub view (room) + Table view (map table seen from above).
+        // Lobby example: one wide room (3840 wide) that pans left/right. No character.
+        // Exit door, Story loom, Dungeon map table, Almanac shelves are HubObjects with a fading highlight + label.
         static void BuildLobby(Prefabs p)
         {
             var canvas = NewScene("Lobby");
 
-            // ---- Hub view: the room
-            var hub = Stretch(Img(UI("HubView", canvas), new Color(0.16f, 0.13f, 0.11f)));
+            var viewport = Stretch(Img(UI("Viewport", canvas), new Color(0.12f, 0.1f, 0.09f)));
+            viewport.gameObject.AddComponent<RectMask2D>();
+            var room = Place(UI("Room", viewport), V(0.5f, 0.5f), V(0, 0), V(3840, 1080));
+            var bg = Stretch(Img(UI("Background", room), new Color(0.93f, 0.85f, 0.76f)));
+            bg.gameObject.AddComponent<TimeOfDayArt>();
 
-            var character = Place(Img(UI("Character", hub), new Color(0.55f, 0.55f, 0.6f)), V(0.5f, 0.5f), V(-420, -80), V(420, 760));
-            var chButton = character.gameObject.AddComponent<Button>();
-            var chName = Txt(hub, "CharacterNameText", "Odysseus", 36, TextAlignmentOptions.Center, V(0.5f, 0.5f), V(-420, -500), V(420, 50));
-            var bubble = Place(Img(UI("SpeechBubble", hub), new Color(0.95f, 0.94f, 0.9f)), V(0.5f, 0.5f), V(120, 300), V(640, 200));
-            NoRaycast(bubble);
-            var dialogue = Txt(bubble, "DialogueText", "...", 28, TextAlignmentOptions.Center, V(0.5f, 0.5f), V(0, 0), V(590, 170));
-            dialogue.color = DarkText;
+            var exit = RoomObject(room, "Exit", HubDestination.Exit, V(-1700, -60), V(300, 620), new Color(0.45f, 0.30f, 0.18f));
+            var story = RoomObject(room, "Story", HubDestination.Story, V(-950, -80), V(460, 560), new Color(0.70f, 0.55f, 0.38f));
+            var hearth = Place(Img(UI("Hearth (decoration)", room), new Color(0.80f, 0.70f, 0.60f)), V(0.5f, 0.5f), V(0, -120), V(560, 420));
+            NoRaycast(hearth);
+            Place(Img(UI("Argos (decoration)", room), new Color(0.55f, 0.40f, 0.28f), knob), V(0.5f, 0.5f), V(0, -400), V(260, 110));
+            var dungeon = RoomObject(room, "Dungeon", HubDestination.Dungeon, V(900, -260), V(620, 300), new Color(0.62f, 0.46f, 0.30f));
+            var almanac = RoomObject(room, "Almanac", HubDestination.Almanac, V(1600, -20), V(420, 720), new Color(0.58f, 0.42f, 0.28f));
 
-            // 4 hidden keepsakes scattered in the room (only after their Story chapter is cleared).
-            // Small and close to the background colour on purpose: move them onto real hiding spots in your art.
-            var spots = new[] { V(-120, -420), V(330, 330), V(-860, 380), V(690, -470) };
+            // 4 hidden keepsakes along the room (only after their Story chapter is cleared). Move them onto real hiding spots.
+            var spots = new[] { V(-1450, -440), V(-430, 160), V(560, 60), V(1250, -470) };
             for (int c = 1; c <= 4; c++)
             {
                 var pos = spots[c - 1];
-                var glow = Place(Img(UI("Trinket" + c + "Glow", hub), new Color(1f, 0.85f, 0.4f, 0.7f), knob), V(0.5f, 0.5f), pos, V(110, 110));
+                var glow = Place(Img(UI("Trinket" + c + "Glow", room), new Color(1f, 0.85f, 0.4f, 0.7f), knob), V(0.5f, 0.5f), pos, V(110, 110));
                 NoRaycast(glow);
-                var t = Place(Img(UI("Trinket" + c, hub), new Color(0.24f, 0.2f, 0.17f)), V(0.5f, 0.5f), pos, V(48, 56));
+                var t = Place(Img(UI("Trinket" + c, room), new Color(0.24f, 0.2f, 0.17f)), V(0.5f, 0.5f), pos, V(48, 56));
                 glow.SetParent(t, true);
                 glow.SetAsFirstSibling();
                 var to = t.gameObject.AddComponent<TrinketObject>();
                 SetInt(to, "chapter", c); Set(to, "image", t.GetComponent<Image>()); Set(to, "glow", glow.GetComponent<Image>());
             }
 
-            // the way out to the map table, and the door back to the Title
-            var tableDoor = Place(Img(UI("ToTable", hub), new Color(0.62f, 0.48f, 0.30f)), V(0.5f, 0.5f), V(560, -300), V(420, 240));
-            Label(tableDoor, "MAP TABLE");
-            var td = tableDoor.gameObject.AddComponent<HubObject>();
-            SetEnum(td, "destination", (int)HubDestination.Table); Set(td, "image", tableDoor.GetComponent<Image>());
+            // panning: invisible edge strips + arrow buttons
+            var leftEdge = Place(Img(UI("LeftEdge", canvas), new Color(1, 1, 1, 0)), V(0, 0.5f), V(50, 0), V(100, 1080));
+            var rightEdge = Place(Img(UI("RightEdge", canvas), new Color(1, 1, 1, 0)), V(1, 0.5f), V(-50, 0), V(100, 1080));
+            var leftArrow = Btn(canvas, "LeftArrow", "<", V(0, 0), V(70, 110), V(0, 0.5f), V(60, 0));
+            var rightArrow = Btn(canvas, "RightArrow", ">", V(0, 0), V(70, 110), V(1, 0.5f), V(-60, 0));
+            var pan = viewport.gameObject.AddComponent<LobbyPan>();
+            Set(pan, "room", room); Set(pan, "leftEdge", leftEdge.GetComponent<Image>()); Set(pan, "rightEdge", rightEdge.GetComponent<Image>());
+            Set(pan, "leftButton", leftArrow); Set(pan, "rightButton", rightArrow);
 
-            var light = Place(Img(UI("DoorLight", hub), new Color(1f, 0.92f, 0.6f)), V(0.5f, 0.5f), V(820, 160), V(200, 420));
-            NoRaycast(light);
-            var door = Place(Img(UI("Door", hub), new Color(0.32f, 0.20f, 0.12f)), V(0.5f, 0.5f), V(820, 160), V(200, 420));
-            Label(door, "EXIT");
-            var hd = door.gameObject.AddComponent<HubDoor>();
-            SetEnum(hd, "destination", (int)HubDestination.Exit); Set(hd, "image", door.GetComponent<Image>());
-            Set(hd, "lightBehind", light.gameObject);
+            var settings = Btn(canvas, "SettingsButton", "Settings", V(0, 0), V(200, 70), V(1, 1), V(-130, -60));
 
-            var almanac = Btn(hub, "AlmanacButton", "Almanac", V(0, 0), V(240, 70), V(0, 1), V(150, -60));
-            var settings = Btn(hub, "SettingsButton", "Settings", V(0, 0), V(240, 70), V(0, 1), V(410, -60));
+            // caption box: shows a line when a keepsake is pressed
+            var caption = Place(Img(UI("CaptionBox", canvas), new Color(0.97f, 0.93f, 0.85f)), V(0.5f, 0), V(0, 110), V(1100, 120));
+            NoRaycast(caption);
+            var captionText = Txt(caption, "CaptionText", "...", 28, TextAlignmentOptions.Center, V(0.5f, 0.5f), V(0, 0), V(1040, 100));
+            captionText.color = DarkText;
 
-            // ---- Table view: the map table from above, with the Story and Dungeon icons
-            var table = Stretch(Img(UI("TableView", canvas), new Color(0.45f, 0.32f, 0.20f)));
-            Place(Img(UI("MapPaper", table), new Color(0.86f, 0.78f, 0.6f)), V(0.5f, 0.5f), V(0, 0), V(1500, 820));
-            var story = ModeIcon(table, "StoryIcon", "STORY", HubDestination.Story, V(-360, 0), new Color(0.45f, 0.65f, 0.85f));
-            var dungeon = ModeIcon(table, "DungeonIcon", "DUNGEON", HubDestination.Dungeon, V(360, 0), new Color(0.85f, 0.45f, 0.35f));
-            story.name = "StoryIcon"; dungeon.name = "DungeonIcon";
-            var back = Btn(table, "BackButton", "Back", V(0, 0), V(200, 70), V(0, 1), V(130, -60));
-
-            // ---- panels
+            // panels
             var arch = Stretch(Img(UI("AlmanacPanel", canvas), PanelCol));
             var list = Scroll(arch, "HeroList", V(0, 0.5f), V(220, 0), V(340, 900), false);
             var art = Place(Img(UI("ArtImage", arch), Color.white), V(0.5f, 0.5f), V(-80, 0), V(520, 800));
             NoRaycast(art);
             var aname = Txt(arch, "NameText", "Name", 48, TextAlignmentOptions.Left, V(0.5f, 0.5f), V(520, 300), V(560, 140));
             var info = Txt(arch, "InfoText", "Info", 26, TextAlignmentOptions.TopLeft, V(0.5f, 0.5f), V(520, 20), V(560, 380));
-            var setLobby = Btn(arch, "SetLobbyButton", "Stand in the Lobby", V(520, -280), V(380, 80));
             var skin = Btn(arch, "SkinButton", "Skin", V(520, -380), V(380, 70));
             var closeA = Btn(arch, "CloseButton", "Close", V(0, 0), V(200, 70), V(1, 1), V(-130, -60));
             var ha = arch.gameObject.AddComponent<HeroArchivePanel>();
             Set(ha, "listParent", list); Set(ha, "heroButtonPrefab", p.ArchiveHero);
             Set(ha, "artImage", art.GetComponent<Image>()); Set(ha, "nameText", aname); Set(ha, "infoText", info);
-            Set(ha, "setLobbyButton", setLobby); Set(ha, "skinButton", skin); Set(ha, "closeButton", closeA);
+            Set(ha, "skinButton", skin); Set(ha, "closeButton", closeA);
 
             var settingsPanel = Panel(p.Settings, canvas);
             var message = Panel(p.Message, canvas);
 
             var c2 = Controller<LobbyScreen>("LobbyScreen");
-            Set(c2, "hubView", hub.gameObject); Set(c2, "tableView", table.gameObject);
-            Set(c2, "characterImage", character.GetComponent<Image>()); Set(c2, "characterButton", chButton);
-            Set(c2, "characterNameText", chName); Set(c2, "speechBubble", bubble.gameObject); Set(c2, "dialogueText", dialogue);
-            Set(c2, "almanacButton", almanac); Set(c2, "settingsButton", settings); Set(c2, "tableBackButton", back);
+            Set(c2, "hubView", viewport.gameObject);
+            Set(c2, "speechBubble", caption.gameObject); Set(c2, "dialogueText", captionText);
+            SetFloat(c2, "walkDistance", 0f);
+            Set(c2, "settingsButton", settings);
             Set(c2, "almanacPanel", ha); Set(c2, "settingsPanel", settingsPanel); Set(c2, "messagePanel", message);
             SaveScene("Lobby");
         }
 
-        // A Story / Dungeon icon on the table: grows and shows a label + glow on hover.
-        static RectTransform ModeIcon(RectTransform parent, string name, string label, HubDestination dest, Vector2 pos, Color color)
+        // A clickable part of the room: a block with a highlight outline + label that fades in on hover.
+        static RectTransform RoomObject(RectTransform room, string label, HubDestination dest, Vector2 pos, Vector2 size, Color color)
         {
-            var glow = Place(Img(UI(name + "Glow", parent), new Color(1f, 0.95f, 0.7f, 0.5f), knob), V(0.5f, 0.5f), pos, V(420, 420));
-            NoRaycast(glow);
-            var icon = Place(Img(UI(name, parent), color, knob), V(0.5f, 0.5f), pos, V(300, 300));
-            var hover = Place(UI("HoverLabel", icon), V(0.5f, 0.5f), V(0, -200), V(400, 60));
-            Txt(hover, "Text", label, 40, TextAlignmentOptions.Center, V(0.5f, 0.5f), V(0, 0), V(400, 60)).color = DarkText;
-            glow.SetParent(hover, true);
-            glow.SetAsFirstSibling();
-            var ho = icon.gameObject.AddComponent<HubObject>();
-            SetEnum(ho, "destination", (int)dest); Set(ho, "image", icon.GetComponent<Image>());
-            Set(ho, "showOnHover", hover.gameObject);
-            SetFloat(ho, "hoverScale", 1.08f);
-            return icon;
+            var obj = Place(Img(UI(label + "Object", room), color), V(0.5f, 0.5f), pos, size);
+            var hl = Place(UI("Highlight", obj), V(0.5f, 0.5f), V(0, 0), size + V(30, 30));
+            hl.gameObject.AddComponent<CanvasGroup>();
+            var outline = Stretch(Img(UI("Outline", hl), new Color(1f, 0.85f, 0.45f, 0.45f)));
+            NoRaycast(outline);
+            outline.SetAsFirstSibling();
+            var tag = Txt(hl, "Label", label, 40, TextAlignmentOptions.Center, V(0.5f, 1), V(0, 40), V(360, 60));
+            tag.color = DarkText;
+            var ho = obj.gameObject.AddComponent<HubObject>();
+            SetEnum(ho, "destination", (int)dest); Set(ho, "image", obj.GetComponent<Image>());
+            Set(ho, "showOnHover", hl.gameObject);
+            return obj;
         }
 
         // Dungeon Hub example (Limbus Company Mirror Dungeon layout).

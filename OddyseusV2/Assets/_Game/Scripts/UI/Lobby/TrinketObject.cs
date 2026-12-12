@@ -6,9 +6,8 @@ using UnityEngine.UI;
 namespace Oddyseus.UI
 {
     // One hidden keepsake in the Lobby room. It does not stand out: it should look like part of the room
-    // (a toy on a windowsill, a stick by the hearth...). Only careful players notice it:
-    //   - every now and then it gives a very faint sparkle,
-    //   - when the mouse is over it, a soft glow fades in.
+    // (a toy on a windowsill, a stick by the hearth...). Unlike the other room objects it does NOT highlight on hover.
+    // Only careful players notice it: every now and then it gives a very faint sparkle (set Sparkle Every to 0,0 to turn that off).
     // It only exists once its Story chapter is cleared. Pressing it makes the Lobby hero say something
     // (LobbyScreen), and pressing all 4 in story order calls the secret hero.
     //   Chapter 1 Wooden Horse, 2 Olive Stake, 3 Bag of Winds, 4 Trident Shard.
@@ -28,9 +27,11 @@ namespace Oddyseus.UI
         [Tooltip("How strong a sparkle is (0..1 of the glow's alpha)")]
         [SerializeField] float sparkleStrength = 0.35f;
         [SerializeField] float sparkleTime = 0.8f;
-        [Tooltip("Glow strength while the mouse is over it")]
-        [SerializeField] float hoverStrength = 0.8f;
-        [SerializeField] float hoverScale = 1.06f;
+        [Tooltip("Glow strength while the mouse is over it (0 = no hint at all)")]
+        [SerializeField] float hoverStrength = 0f;
+        [SerializeField] float hoverScale = 1f;
+        [Tooltip("Played when it is pressed (empty = the normal click)")]
+        [SerializeField] AudioClip pressSound;
 
         public int Chapter { get { return chapter; } }
         public System.Action<TrinketObject> Clicked;
@@ -93,6 +94,11 @@ namespace Oddyseus.UI
 
         public void OnPointerEnter(PointerEventData e) { hovered = true; transform.localScale = baseScale * hoverScale; }
         public void OnPointerExit(PointerEventData e) { hovered = false; transform.localScale = baseScale; }
-        public void OnPointerClick(PointerEventData e) { if (Clicked != null) Clicked(this); }
+        public void OnPointerClick(PointerEventData e)
+        {
+            if (pressSound != null) GameManager.Instance.Audio.PlaySfx(pressSound);
+            else UIUtil.Click();
+            if (Clicked != null) Clicked(this);
+        }
     }
 }

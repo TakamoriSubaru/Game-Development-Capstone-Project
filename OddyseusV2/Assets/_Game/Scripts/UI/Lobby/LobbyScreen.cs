@@ -7,11 +7,12 @@ using UnityEngine.UI;
 
 namespace Oddyseus.UI
 {
-    // The Lobby scene has two views inside one Canvas:
-    //   Hub view   : the room. The chosen hero stands here and talks when tapped. Golden trinkets
-    //                (one per Story chapter cleared) glow and make the hero speak. Almanac + Settings buttons.
-    //                A HubObject with destination "Table" walks to the map table; one with "Exit" goes to the Title.
-    //   Table view : the map table seen from above. Two HubObjects: "Story" and "Dungeon".
+    // The Lobby: one room you explore with the mouse (Hub view). Parts of the room are HubObjects:
+    //   the door (Exit), a shelf (Almanac), and one object each for Story and Dungeon. They highlight on hover
+    //   and play a sound when pressed. Settings is a normal button.
+    // Hidden keepsakes (TrinketObject, one per Story chapter cleared) do NOT highlight; pressing one shows a line
+    // in the caption box. Pressing all 4 in story order calls the secret hero.
+    // Optional extras that still work: a Lobby character (Character slots) and a separate Table view.
     // Every change between views or scenes uses the petal transition.
     // Put this on an empty object (e.g. "LobbyScreen") and fill the slots.
     public class LobbyScreen : MonoBehaviour
@@ -23,7 +24,7 @@ namespace Oddyseus.UI
         [SerializeField] GameObject hubView;
         [SerializeField] GameObject tableView;
 
-        [Header("Character (Hub view)")]
+        [Header("Caption box (keepsake lines). Character slots are optional: leave them empty for a room without a character")]
         [Tooltip("Big full-body image of the chosen hero")]
         [SerializeField] Image characterImage;
         [Tooltip("A Button on the character: tap to hear a line")]
@@ -75,7 +76,7 @@ namespace Oddyseus.UI
             if (almanacPanel != null) almanacPanel.Hide();
             if (characterImage != null) characterHome = characterImage.rectTransform.anchoredPosition;
 
-            ShowView(OpenTableOnLoad);
+            ShowView(OpenTableOnLoad && tableView != null);
             OpenTableOnLoad = false;
             ShowCharacter();
         }
@@ -131,7 +132,6 @@ namespace Oddyseus.UI
         void OnTrinket(TrinketObject t)
         {
             if (busy) return;
-            UIUtil.Click();
             var def = UnlockCatalog.Trinket(t.Chapter);
             if (def == null) return;
 
@@ -169,9 +169,12 @@ namespace Oddyseus.UI
         void OnObjectClicked(HubObject o)
         {
             if (busy) return;
-            UIUtil.Click();
             switch (o.Destination)
             {
+                case HubDestination.Almanac:
+                    if (almanacPanel != null) almanacPanel.Show(ShowCharacter);
+                    break;
+
                 case HubDestination.Table:
                     StartCoroutine(GoToTable(o));
                     break;
