@@ -77,8 +77,14 @@ namespace Oddyseus.UI
             if (characterImage != null) characterHome = characterImage.rectTransform.anchoredPosition;
 
             ShowView(OpenTableOnLoad && tableView != null);
+            TimeOfDayArt.Announced = Say;
             OpenTableOnLoad = false;
             ShowCharacter();
+        }
+
+        void OnDestroy()
+        {
+            if (TimeOfDayArt.Announced == (System.Action<string>)Say) TimeOfDayArt.Announced = null;
         }
 
         void Update()
