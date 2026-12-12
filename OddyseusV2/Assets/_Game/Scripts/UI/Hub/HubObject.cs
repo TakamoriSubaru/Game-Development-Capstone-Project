@@ -21,8 +21,13 @@ namespace Oddyseus.UI
         [SerializeField] protected Image image;
         [Tooltip("Optional: sprite shown while the mouse is over it")]
         [SerializeField] protected Sprite hoverSprite;
-        [Tooltip("How much it grows on hover (1 = not at all; keep 1 for parts of the background)")]
-        [SerializeField] protected float hoverScale = 1f;
+        [Header("Pop on hover (set the object's Pivot to bottom-centre so it grows upward)")]
+        [Tooltip("How much it grows on hover (1 = not at all)")]
+        [SerializeField] protected float hoverScale = 1.06f;
+        [Tooltip("How far it lifts up on hover (canvas units)")]
+        [SerializeField] protected float hoverLift = 10f;
+        [Tooltip("Seconds the pop takes")]
+        [SerializeField] protected float popTime = 0.14f;
         [Tooltip("The highlight: an outline / glow image (and a label if you like) shown while the mouse is over it. Give it a Canvas Group to make it fade")]
         [SerializeField] protected GameObject showOnHover;
 
@@ -43,6 +48,10 @@ namespace Oddyseus.UI
         protected Sprite normalSprite;
         protected bool locked;           // true once something was pressed: no more hover changes
         Vector3 baseScale;
+        Vector2 basePos;
+        RectTransform rect;
+        float pop;           // 0 = resting, 1 = fully popped
+        Coroutine popRoutine;
         CanvasGroup highlightGroup;
         Coroutine fade;
 
@@ -55,12 +64,37 @@ namespace Oddyseus.UI
                 if (preciseClickArea) image.alphaHitTestMinimumThreshold = 0.1f;
             }
             baseScale = transform.localScale;
+            rect = transform as RectTransform;
+            if (rect != null) basePos = rect.anchoredPosition;
             if (showOnHover != null)
             {
                 highlightGroup = showOnHover.GetComponent<CanvasGroup>();
                 if (highlightGroup != null) highlightGroup.blocksRaycasts = false;
                 showOnHover.SetActive(false);
             }
+        }
+
+        // Smoothly grows + lifts (on) or settles back (off), with a tiny overshoot.
+        void Pop(bool on)
+        {
+            if (!isActiveAndEnabled) { SetPop(on ? 1f : 0f); return; }
+            if (popRoutine != null) StopCoroutine(popRoutine);
+            float from = pop, to = on ? 1f : 0f;
+            popRoutine = StartCoroutine(Tween(popTime, t => SetPop(Mathf.LerpUnclamped(from, to, on ? EaseOutBack(t) : EaseOut(t)))));
+        }
+
+        void SetPop(float k)
+        {
+            pop = k;
+            transform.localScale = baseScale * Mathf.LerpUnclamped(1f, hoverScale, k);
+            if (rect != null) rect.anchoredPosition = basePos + new Vector2(0f, hoverLift * k);
+        }
+
+        protected static float EaseOutBack(float t)
+        {
+            const float c = 1.7f;
+            float u = t - 1f;
+            return 1f + (c + 1f) * u * u * u + c * u * u;
         }
 
         void ShowHighlight(bool on)
@@ -81,7 +115,7 @@ namespace Oddyseus.UI
         {
             if (locked) return;
             Hovered = true;
-            transform.localScale = baseScale * hoverScale;
+            Pop(true);
             if (hoverSprite != null && image != null) image.sprite = hoverSprite;
             ShowHighlight(true);
             if (hoverSound != null) GameManager.Instance.Audio.PlaySfx(hoverSound);
@@ -92,7 +126,7 @@ namespace Oddyseus.UI
         {
             if (locked) return;
             Hovered = false;
-            transform.localScale = baseScale;
+            Pop(false);
             if (image != null && normalSprite != null) image.sprite = normalSprite;
             ShowHighlight(false);
             OnUnhover();
@@ -113,7 +147,8 @@ namespace Oddyseus.UI
         public virtual void ResetLook()
         {
             Hovered = false;
-            transform.localScale = baseScale;
+            if (popRoutine != null) { StopCoroutine(popRoutine); popRoutine = null; }
+            SetPop(0f);
             if (image != null && normalSprite != null) image.sprite = normalSprite;
             if (fade != null) { StopCoroutine(fade); fade = null; }
             if (highlightGroup != null) highlightGroup.alpha = 0f;
@@ -127,7 +162,9 @@ namespace Oddyseus.UI
         // The animation after a click. LobbyScreen waits for it, then fades and changes scene.
         public virtual IEnumerator PlayPress()
         {
-            yield return Tween(0.15f, t => transform.localScale = baseScale * Mathf.Lerp(hoverScale, hoverScale * 1.06f, t));
+            if (popRoutine != null) { StopCoroutine(popRoutine); popRoutine = null; }
+            yield return Tween(0.08f, t => transform.localScale = baseScale * Mathf.Lerp(hoverScale, hoverScale * 0.96f, t));
+            yield return Tween(0.12f, t => transform.localScale = baseScale * Mathf.Lerp(hoverScale * 0.96f, hoverScale * 1.04f, EaseOut(t)));
         }
 
         // Small helper: runs step(t) with t going 0 -> 1 over the given seconds.
